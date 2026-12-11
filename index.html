@@ -35,15 +35,14 @@ footer{text-align:center;color:#839088;font-size:12px;padding:22px}
 <header><div class="top"><div class="brand">DIPALI SCOOTY CLASSES</div><h1>Driving School Management</h1><div class="sub">Admissions · Training · Attendance · Fees · Licence tracking</div></div></header>
 <main>
 <section class="card login" id="loginCard">
-<div class="tabs"><button class="tab active" id="loginTab" type="button">Login</button><button class="tab" id="signupTab" type="button">Create account</button></div>
+<h2 style="margin:0 0 18px">Staff Login</h2><p class="hint">Login ID आणि Password वापरून प्रवेश करा.</p>
 <form id="authForm">
-<div id="nameWrap" style="display:none"><label for="fullName">पूर्ण नाव</label><input id="fullName" autocomplete="name" placeholder="तुमचे पूर्ण नाव"></div>
-<label for="email">Email</label><input id="email" type="email" autocomplete="username" required placeholder="name@example.com">
-<label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required minlength="6" placeholder="किमान 6 अक्षरे">
+<label for="loginId">Login ID</label><input id="loginId" type="text" autocomplete="username" required autocapitalize="none" spellcheck="false" placeholder="उदा. Bhagwat2528">
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required minlength="8" placeholder="तुमचा Password">
 <button id="submitBtn" type="submit">Login</button>
 </form>
 <div id="message" role="status"></div>
-<p class="hint">टीप: नवीन account तयार केल्यास सुरुवातीला तो Student role मध्ये राहील. Owner किंवा Trainer access फक्त अधिकृत सेटअपनंतर दिला जाईल.</p>
+<p class="hint">ही खाजगी Staff Login स्क्रीन आहे. नवीन खाती फक्त अधिकृत प्रशासक तयार करू शकतात. Password कोणाशीही शेअर करू नका.</p>
 </section>
 <section class="card" id="app">
 <div class="welcome" id="welcome"></div><div class="role" id="role"></div>
@@ -66,25 +65,20 @@ const SUPABASE_URL = "https://nwcdbxrklyzfsdhcthui.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_e2s9_oRJIBaXocK8Z7Duog_eVXp0Obx";
 const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const $ = id => document.getElementById(id);
-let mode = "login";
 function message(text,type="ok"){const el=$("message");el.textContent=text;el.className="show "+type;}
-function setMode(next){mode=next;$("loginTab").classList.toggle("active",mode==="login");$("signupTab").classList.toggle("active",mode==="signup");$("nameWrap").style.display=mode==="signup"?"block":"none";$("submitBtn").textContent=mode==="login"?"Login":"Create account";$("password").autocomplete=mode==="login"?"current-password":"new-password";$("message").className="";}
-$("loginTab").addEventListener("click",()=>setMode("login"));
-$("signupTab").addEventListener("click",()=>setMode("signup"));
+function loginEmailFromId(value){
+ const id=value.trim().toLowerCase();
+ if(!/^[a-z0-9]{4,32}$/.test(id)) throw new Error("Login ID मध्ये फक्त English अक्षरे आणि अंक वापरा.");
+ return id+"@login.dipaliscooty.invalid";
+}
 $("authForm").addEventListener("submit",async e=>{
  e.preventDefault();const btn=$("submitBtn");btn.disabled=true;
  try{
-  const email=$("email").value.trim(),password=$("password").value;
-  if(mode==="signup"){
-   const full_name=$("fullName").value.trim();if(!full_name)throw new Error("कृपया पूर्ण नाव भरा.");
-   const {data,error}=await client.auth.signUp({email,password,options:{data:{full_name}}});if(error)throw error;
-   if(data.session){await showApp(data.user);message("Account तयार झाला.","ok");}
-   else message("Account तयार झाला. Email confirmation आवश्यक असल्यास inbox तपासा; नंतर Login करा.","ok");
-  }else{
-   const {data,error}=await client.auth.signInWithPassword({email,password});if(error)throw error;
-   await showApp(data.user);
-  }
- }catch(err){message(err.message||"काहीतरी चूक झाली. पुन्हा प्रयत्न करा.","error");}
+  const email=loginEmailFromId($("loginId").value),password=$("password").value;
+  const {data,error}=await client.auth.signInWithPassword({email,password});
+  if(error)throw new Error("Login ID किंवा Password चुकीचा आहे. पुन्हा तपासा.");
+  await showApp(data.user);
+ }catch(err){message(err.message||"Login करता आला नाही. पुन्हा प्रयत्न करा.","error");}
  finally{btn.disabled=false;}
 });
 async function showApp(user){

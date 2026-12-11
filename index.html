@@ -120,7 +120,7 @@ async function showApp(user){
  $("dashboardTiles").innerHTML=tiles.map(([title,desc])=>'<div class="tile">'+title+'<small>'+desc+'</small></div>').join("");
  $("accessNote").textContent=role==="owner"?"Owner access सक्रिय आहे. Dashboard विभाग वेगळे केले आहेत; प्रत्यक्ष database नोंदी पुढील टप्प्यात जोडू.":role==="trainer"?"Trainer access सक्रिय आहे. फक्त Assigned Students साठीचे विभाग दाखवले आहेत; प्रत्यक्ष नोंदी पुढील टप्प्यात जोडू.":"Student access सक्रिय आहे.";
 }
-function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;","'":"&#39;"}[ch]));}
+function escapeHTML(value){return String(value??"").replace(/[&<>"\x27]/g,ch=>ch==="&"?"&amp;":ch==="<"?"&lt;":ch===">"?"&gt;":ch==="\""?"&quot;":"&#39;");}
 let currentRole="student";
 async function openStudentsModule(){
  if(currentRole!=="owner")return;

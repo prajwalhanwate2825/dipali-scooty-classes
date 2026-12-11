@@ -87,7 +87,14 @@ async function showApp(user){
  $("welcome").textContent="नमस्कार, "+((profile&&profile.full_name)||user.email);
  const role=(profile&&profile.role)||"student";
  $("role").textContent=role==="owner"?"OWNER":role==="trainer"?"TRAINER":"STUDENT";
- $("accessNote").textContent=role==="owner"?"Owner access सक्रिय आहे. पुढे dashboard modules जोडले जातील.":role==="trainer"?"Trainer access सक्रिय आहे. Assigned students आणि classes पुढे जोडले जातील.":"तुमचे account तयार आहे; Owner कडून योग्य role दिल्यानंतरच संबंधित सुविधा दिसतील.";
+ const ownerTiles=[["Students","सर्व विद्यार्थ्यांची नोंद"],["Admissions","नवीन प्रवेश व्यवस्थापन"],["Fees & Payments","फी आणि पेमेंट नोंदी"],["Income & Expenses","उत्पन्न आणि खर्च"],["Training","सर्व Training वेळापत्रक"],["Attendance","विद्यार्थ्यांची उपस्थिती"],["Licence / RTO","लायसन्स आणि RTO नोंदी"],["Trainers","Trainer व्यवस्थापन"],["Reports","मासिक अहवाल"]];
+ const trainerTiles=[["My Students","फक्त मला नेमलेले विद्यार्थी"],["Today’s Classes","आजचे Training Classes"],["Attendance","उपस्थिती नोंदवा"],["Training Progress","प्रगती आणि नोंदी"]];
+ const studentTiles=[["My Course","कोर्सची माहिती"],["My Training","Training वेळापत्रक"],["Fees","फीची माहिती"]];
+ const tiles=role==="owner"?ownerTiles:role==="trainer"?trainerTiles:studentTiles;
+ $("dashboardTitle").textContent=role==="owner"?"Owner Dashboard":role==="trainer"?"Trainer Dashboard":"Student Dashboard";
+ $("dashboardSubtitle").textContent=role==="owner"?"पूर्ण शाळेचे व्यवस्थापन आणि आर्थिक नियंत्रण.":role==="trainer"?"फक्त Assigned Students आणि Training कामकाज.":"तुमच्या कोर्सची माहिती.";
+ $("dashboardTiles").innerHTML=tiles.map(([title,desc])=>'<div class="tile">'+title+'<small>'+desc+'</small></div>').join("");
+ $("accessNote").textContent=role==="owner"?"Owner access सक्रिय आहे. Dashboard विभाग वेगळे केले आहेत; प्रत्यक्ष database नोंदी पुढील टप्प्यात जोडू.":role==="trainer"?"Trainer access सक्रिय आहे. फक्त Assigned Students साठीचे विभाग दाखवले आहेत; प्रत्यक्ष नोंदी पुढील टप्प्यात जोडू.":"Student access सक्रिय आहे.";
 }
 $("logoutBtn").addEventListener("click",async()=>{await client.auth.signOut();$("app").style.display="none";$("loginCard").style.display="block";$("authForm").reset();$("message").className="";});
 client.auth.getSession().then(({data})=>{if(data.session)showApp(data.session.user).catch(err=>message(err.message,"error"));});

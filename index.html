@@ -66,10 +66,15 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_e2s9_oRJIBaXocK8Z7Duog_eVXp0Obx
 const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const $ = id => document.getElementById(id);
 function message(text,type="ok"){const el=$("message");el.textContent=text;el.className="show "+type;}
+const STAFF_LOGIN_EMAILS = {
+ bhagwat2528: "bhagwatsutar11@gmail.com",
+ puja2528: "prajwalhanwate7@gmail.com"
+};
 function loginEmailFromId(value){
  const id=value.trim().toLowerCase();
- if(!/^[a-z0-9]{4,32}$/.test(id)) throw new Error("Login ID मध्ये फक्त English अक्षरे आणि अंक वापरा.");
- return id+"@login.dipaliscooty.invalid";
+ const email=STAFF_LOGIN_EMAILS[id];
+ if(!email) throw new Error("Login ID चुकीचा आहे. पुन्हा तपासा.");
+ return email;
 }
 $("authForm").addEventListener("submit",async e=>{
  e.preventDefault();const btn=$("submitBtn");btn.disabled=true;
@@ -90,7 +95,7 @@ async function showApp(user){
  $("role").textContent=role==="owner"?"OWNER":role==="trainer"?"TRAINER":"STUDENT";
  $("accessNote").textContent=role==="owner"?"Owner access सक्रिय आहे. पुढे dashboard modules जोडले जातील.":role==="trainer"?"Trainer access सक्रिय आहे. Assigned students आणि classes पुढे जोडले जातील.":"तुमचे account तयार आहे; Owner कडून योग्य role दिल्यानंतरच संबंधित सुविधा दिसतील.";
 }
-$("logoutBtn").addEventListener("click",async()=>{await client.auth.signOut();$("app").style.display="none";$("loginCard").style.display="block";$("authForm").reset();setMode("login");});
+$("logoutBtn").addEventListener("click",async()=>{await client.auth.signOut();$("app").style.display="none";$("loginCard").style.display="block";$("authForm").reset();$("message").className="";});
 client.auth.getSession().then(({data})=>{if(data.session)showApp(data.session.user).catch(err=>message(err.message,"error"));});
 </script>
 </body>

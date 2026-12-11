@@ -109,7 +109,8 @@ async function showApp(user){
  if(error)throw error;
  $("loginCard").style.display="none";$("app").style.display="block";
  $("welcome").textContent="नमस्कार, "+((profile&&profile.full_name)||user.email);
- const role=(profile&&profile.role)||"student";\n currentRole=role;
+ const role=(profile&&profile.role)||"student";
+ currentRole=role;
  $("role").textContent=role==="owner"?"OWNER":role==="trainer"?"TRAINER":"STUDENT";
  const ownerTiles=[["Students","सर्व विद्यार्थ्यांची नोंद"],["Admissions","नवीन प्रवेश व्यवस्थापन"],["Fees & Payments","फी आणि पेमेंट नोंदी"],["Income & Expenses","उत्पन्न आणि खर्च"],["Training","सर्व Training वेळापत्रक"],["Attendance","विद्यार्थ्यांची उपस्थिती"],["Licence / RTO","लायसन्स आणि RTO नोंदी"],["Trainers","Trainer व्यवस्थापन"],["Reports","मासिक अहवाल"]];
  const trainerTiles=[["My Students","फक्त मला नेमलेले विद्यार्थी"],["Today’s Classes","आजचे Training Classes"],["Attendance","उपस्थिती नोंदवा"],["Training Progress","प्रगती आणि नोंदी"]];

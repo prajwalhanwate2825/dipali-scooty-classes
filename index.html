@@ -27,6 +27,8 @@ button:disabled{opacity:.6;cursor:wait}.hint{font-size:12px;color:var(--muted);l
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
 .tile{border:1px solid var(--line);border-radius:12px;padding:15px;background:#fbfdfb;font-weight:700}.tile small{display:block;color:var(--muted);font-weight:400;margin-top:5px}
 .logout{background:#263b33;margin-top:22px}
+.module{display:none;margin-top:18px}.module-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.module-head h3{margin:0}.secondary{background:#e8f4ed;color:var(--green);width:auto;margin:0;padding:10px 14px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.form-grid .wide{grid-column:1/-1}.module input,.module select{width:100%;padding:12px;border:1px solid #d8e2dc;border-radius:10px;font-size:15px;background:white}.module label{margin-top:12px}.student-item{border:1px solid var(--line);border-radius:12px;padding:13px;margin-top:10px;background:#fbfdfb}.student-item strong{display:block;font-size:16px}.student-meta{font-size:13px;color:var(--muted);margin-top:5px;line-height:1.5}.tile{cursor:pointer}.tile:active{transform:scale(.99)}.empty{padding:16px;text-align:center;color:var(--muted);background:#f7faf8;border-radius:10px;margin-top:12px}
+@media(max-width:480px){.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}.module-head{align-items:flex-start}}
 footer{text-align:center;color:#839088;font-size:12px;padding:22px}
 @media(max-width:480px){h1{font-size:24px}.card{padding:18px}.tiles{grid-template-columns:1fr 1fr}}
 </style>
@@ -48,6 +50,28 @@ footer{text-align:center;color:#839088;font-size:12px;padding:22px}
 <div class="welcome" id="welcome"></div><div class="role" id="role"></div>
 <h2 id="dashboardTitle" style="margin:22px 0 4px">Dashboard</h2><p class="hint" id="dashboardSubtitle"></p><div class="tiles" id="dashboardTiles"></div>
 <p class="hint" id="accessNote">Dashboard modules पुढील टप्प्यांमध्ये database शी जोडले जातील.</p>
+<div class="module" id="studentsModule">
+ <div class="module-head"><h3 id="studentsHeading">Students</h3><button type="button" class="secondary" id="addStudentBtn">+ नवीन Admission</button></div>
+ <div id="studentFormWrap" style="display:none;margin-top:14px">
+  <form id="studentForm" class="card" style="padding:15px;box-shadow:none">
+   <div class="form-grid">
+    <div class="wide"><label for="studentName">विद्यार्थ्याचे पूर्ण नाव *</label><input id="studentName" required maxlength="100" placeholder="पूर्ण नाव"></div>
+    <div><label for="studentPhone">मोबाईल नंबर</label><input id="studentPhone" inputmode="tel" maxlength="20" placeholder="मोबाईल नंबर"></div>
+    <div><label for="studentAddress">पत्ता</label><input id="studentAddress" maxlength="250" placeholder="पत्ता"></div>
+    <div><label for="courseType">Course *</label><select id="courseType" required><option value="2_wheeler">2 Wheeler</option><option value="4_wheeler">4 Wheeler</option></select></div>
+    <div><label for="duration">Duration (महिने) *</label><select id="duration" required><option value="1">1 महिना</option><option value="2">2 महिने</option><option value="3">3 महिने</option><option value="6">6 महिने</option><option value="12">12 महिने</option></select></div>
+    <div><label for="totalFee">एकूण Course Fee (₹) *</label><input id="totalFee" type="number" min="0" step="1" required placeholder="उदा. 5000"></div>
+    <div><label for="paidAmount">आत्तापर्यंत भरलेली Fee (₹)</label><input id="paidAmount" type="number" min="0" step="1" value="0"></div>
+    <div><label for="admissionDate">Admission Date *</label><input id="admissionDate" type="date" required></div>
+    <div><label for="trainerSelect">Trainer Assign करा</label><select id="trainerSelect"><option value="">Trainer निवडा</option></select></div>
+    <div class="wide"><label for="studentNotes">Notes</label><input id="studentNotes" maxlength="500" placeholder="अतिरिक्त माहिती (ऐच्छिक)"></div>
+   </div>
+   <button type="submit" id="saveStudentBtn">Admission Save करा</button>
+   <button type="button" class="logout" id="cancelStudentBtn" style="margin-top:8px">Cancel</button>
+  </form>
+ </div>
+ <div id="studentsList"><div class="empty">Students माहिती लोड होत आहे...</div></div>
+</div>
 <button class="logout" id="logoutBtn" type="button">Logout</button>
 </section>
 </main>
@@ -85,7 +109,7 @@ async function showApp(user){
  if(error)throw error;
  $("loginCard").style.display="none";$("app").style.display="block";
  $("welcome").textContent="नमस्कार, "+((profile&&profile.full_name)||user.email);
- const role=(profile&&profile.role)||"student";
+ const role=(profile&&profile.role)||"student";\n currentRole=role;
  $("role").textContent=role==="owner"?"OWNER":role==="trainer"?"TRAINER":"STUDENT";
  const ownerTiles=[["Students","सर्व विद्यार्थ्यांची नोंद"],["Admissions","नवीन प्रवेश व्यवस्थापन"],["Fees & Payments","फी आणि पेमेंट नोंदी"],["Income & Expenses","उत्पन्न आणि खर्च"],["Training","सर्व Training वेळापत्रक"],["Attendance","विद्यार्थ्यांची उपस्थिती"],["Licence / RTO","लायसन्स आणि RTO नोंदी"],["Trainers","Trainer व्यवस्थापन"],["Reports","मासिक अहवाल"]];
  const trainerTiles=[["My Students","फक्त मला नेमलेले विद्यार्थी"],["Today’s Classes","आजचे Training Classes"],["Attendance","उपस्थिती नोंदवा"],["Training Progress","प्रगती आणि नोंदी"]];
@@ -96,6 +120,49 @@ async function showApp(user){
  $("dashboardTiles").innerHTML=tiles.map(([title,desc])=>'<div class="tile">'+title+'<small>'+desc+'</small></div>').join("");
  $("accessNote").textContent=role==="owner"?"Owner access सक्रिय आहे. Dashboard विभाग वेगळे केले आहेत; प्रत्यक्ष database नोंदी पुढील टप्प्यात जोडू.":role==="trainer"?"Trainer access सक्रिय आहे. फक्त Assigned Students साठीचे विभाग दाखवले आहेत; प्रत्यक्ष नोंदी पुढील टप्प्यात जोडू.":"Student access सक्रिय आहे.";
 }
+function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;","'":"&#39;"}[ch]));}
+let currentRole="student";
+async function openStudentsModule(){
+ if(currentRole!=="owner")return;
+ $("studentsModule").style.display="block";
+ $("studentsHeading").textContent="Students & Admissions";
+ await loadStudents();
+}
+async function loadTrainers(){
+ const select=$("trainerSelect");
+ select.innerHTML='<option value="">Trainer निवडा</option>';
+ const {data,error}=await client.from("profiles").select("user_id,full_name,role,vehicle_types").in("role",["owner","trainer"]).order("full_name");
+ if(error)throw error;
+ (data||[]).forEach(p=>{const option=document.createElement("option");option.value=p.user_id;option.textContent=p.full_name+(p.vehicle_types?.length?" — "+p.vehicle_types.map(v=>v==="2_wheeler"?"2W":v==="4_wheeler"?"4W":v).join("/"):"");select.appendChild(option);});
+}
+async function loadStudents(){
+ const list=$("studentsList");list.innerHTML='<div class="empty">माहिती लोड होत आहे...</div>';
+ const [{data:students,error:sErr},{data:payments,error:pErr},{data:profiles,error:prErr}]=await Promise.all([
+  client.from("students").select("id,full_name,phone,address,admission_date,course_type,duration_months,total_fee,assigned_trainer_user_id,status").order("created_at",{ascending:false}),
+  client.from("payments").select("student_id,amount"),
+  client.from("profiles").select("user_id,full_name")
+ ]);
+ if(sErr||pErr||prErr){list.innerHTML='<div class="empty">माहिती मिळवताना अडचण आली: '+escapeHTML((sErr||pErr||prErr).message)+'</div>';return;}
+ const paidByStudent={};(payments||[]).forEach(p=>paidByStudent[p.student_id]=(paidByStudent[p.student_id]||0)+Number(p.amount||0));
+ const names={};(profiles||[]).forEach(p=>names[p.user_id]=p.full_name);
+ if(!students?.length){list.innerHTML='<div class="empty">अजून Student Admission नाही. “नवीन Admission” वर क्लिक करा.</div>';return;}
+ list.innerHTML=students.map(s=>{const paid=paidByStudent[s.id]||0,balance=Math.max(0,Number(s.total_fee)-paid);return '<div class="student-item"><strong>'+escapeHTML(s.full_name)+'</strong><div class="student-meta">'+escapeHTML(s.course_type==="2_wheeler"?"2 Wheeler":"4 Wheeler")+' · '+escapeHTML(s.duration_months)+' महिने · Admission: '+escapeHTML(s.admission_date||"-")+'<br>मोबाईल: '+escapeHTML(s.phone||"-")+'<br>Trainer: '+escapeHTML(names[s.assigned_trainer_user_id]||"Assign नाही")+'<br>Total Fee: ₹'+Number(s.total_fee).toLocaleString("en-IN")+' · Paid: ₹'+paid.toLocaleString("en-IN")+' · Balance: ₹'+balance.toLocaleString("en-IN")+'</div></div>';}).join("");
+}
+$("dashboardTiles").addEventListener("click",async e=>{const tile=e.target.closest(".tile");if(!tile)return;const title=tile.firstChild?.textContent?.trim();if(title==="Students"||title==="Admissions"){try{await openStudentsModule();}catch(err){alert("Students माहिती उघडता आली नाही: "+err.message);}}});
+$("addStudentBtn").addEventListener("click",async()=>{try{await loadTrainers();$("studentFormWrap").style.display="block";$("admissionDate").value=new Date().toISOString().slice(0,10);$("studentName").focus();}catch(err){alert("Trainer यादी मिळाली नाही: "+err.message);}});
+$("cancelStudentBtn").addEventListener("click",()=>{$("studentFormWrap").style.display="none";$("studentForm").reset();});
+$("studentForm").addEventListener("submit",async e=>{
+ e.preventDefault();const btn=$("saveStudentBtn");btn.disabled=true;
+ const total=Number($("totalFee").value),paid=Number($("paidAmount").value);
+ if(paid<0||total<0||paid>total){alert("Paid Amount हा 0 पेक्षा कमी किंवा Total Fee पेक्षा जास्त असू शकत नाही.");btn.disabled=false;return;}
+ const student={full_name:$("studentName").value.trim(),phone:$("studentPhone").value.trim()||null,address:$("studentAddress").value.trim()||null,admission_date:$("admissionDate").value,course_type:$("courseType").value,duration_months:Number($("duration").value),total_fee:total,assigned_trainer_user_id:$("trainerSelect").value||null,training_start_date:$("admissionDate").value,notes:$("studentNotes").value.trim()||null};
+ try{
+  const {data,error}=await client.from("students").insert(student).select("id").single();if(error)throw error;
+  if(paid>0){const {error:payError}=await client.from("payments").insert({student_id:data.id,amount:paid,income_type:"course_fee",payment_method:"cash",payment_date:$("admissionDate").value,note:"Admission वेळी भरलेली रक्कम"});if(payError)throw new Error("Student Admission save झाले; पण पहिली Payment नोंद झाली नाही. Owner कडून Payments मध्ये तपासा. "+payError.message);}
+  $("studentForm").reset();$("studentFormWrap").style.display="none";await loadStudents();alert("Student Admission यशस्वीरीत्या Save झाले.");
+ }catch(err){alert("Save करता आले नाही: "+err.message);}
+ finally{btn.disabled=false;}
+});
 $("logoutBtn").addEventListener("click",async()=>{await client.auth.signOut();$("app").style.display="none";$("loginCard").style.display="block";$("authForm").reset();$("message").className="";});
 client.auth.getSession().then(({data})=>{if(data.session)showApp(data.session.user).catch(err=>message(err.message,"error"));});
 </script>

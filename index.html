@@ -254,11 +254,43 @@ $("paymentSearch").addEventListener("input",renderPaymentHistory);
 $("paymentHistory").addEventListener("click",e=>{const view=e.target.closest(".view-receipt-btn"),print=e.target.closest(".print-receipt-btn");if(view)openReceipt(view.dataset.paymentId,false);if(print)openReceipt(print.dataset.paymentId,true);});
 $("downloadPaymentReportBtn").addEventListener("click",()=>{
  const rows=filteredPaymentRecords(),studentMap={};paymentStudents.forEach(s=>studentMap[s.id]=s);
- const data=[["Receipt No","Student Name","Mobile","Course","Total Fees","Payment Amount","Total Paid","Remaining","Payment Date","Payment Mode","Received By","Notes"]];
  const paidBy={};paymentRecords.forEach(p=>paidBy[p.student_id]=(paidBy[p.student_id]||0)+Number(p.amount||0));
- rows.forEach(p=>{const s=studentMap[p.student_id]||{};data.push(["DSC-"+String(p.id).replace(/-/g,"").slice(0,8).toUpperCase(),s.full_name||"",s.phone||"",s.course_type||"",s.total_fee||0,p.amount||0,paidBy[p.student_id]||0,Math.max(0,Number(s.total_fee||0)-(paidBy[p.student_id]||0)),p.payment_date||"",p.payment_method||"",paymentProfiles[p.received_by]||"",p.note||""]);});
- const csv="\uFEFF"+data.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
- const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"})),a=document.createElement("a");a.href=url;a.download="Dipali-Scooty-Payment-Report.csv";a.click();URL.revokeObjectURL(url);
+ const overallPaid=Object.values(paidBy).reduce((n,v)=>n+v,0);
+ const overallFees=paymentStudents.reduce((n,s)=>n+Number(s.total_fee||0),0);
+ const overallBalance=paymentStudents.reduce((n,s)=>n+Math.max(0,Number(s.total_fee||0)-(paidBy[s.id]||0)),0);
+ const selectedTotal=rows.reduce((n,p)=>n+Number(p.amount||0),0);
+ const uniqueStudents=new Set(rows.map(p=>p.student_id)).size;
+ const mode=$("paymentDateFilter").value;
+ const period=mode==="today"?"आज":mode==="week"?"या आठवड्यात":mode==="month"?"या महिन्यात":mode==="custom"?("Custom: "+($("paymentFrom").value||"Start")+" ते "+($("paymentTo").value||"Today")):"सर्व व्यवहार";
+ const generated=new Date().toLocaleString("en-IN");
+ const csvSafe=v=>{let s=String(v??"");if(/^[=+@\- \t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+ const data=[
+  ["DIPALI SCOOTY CLASSES"],
+  ["DRIVING SCHOOL MANAGEMENT","PAYMENT COLLECTION REPORT"],
+  ["Report Period",period],
+  ["Generated On",generated],
+  [],
+  ["FINANCIAL SUMMARY"],
+  ["Total Course Fees (All Students)",overallFees],
+  ["Total Collected (All Students)",overallPaid],
+  ["Total Outstanding (All Students)",overallBalance],
+  ["Collection In Selected Period",selectedTotal],
+  ["Total Transactions In Selected Period",rows.length],
+  ["Students With Payments In Selected Period",uniqueStudents],
+  [],
+  ["PAYMENT TRANSACTION DETAILS"],
+  ["Receipt No.","Student Name","Mobile Number","Course","Duration","Total Course Fee (INR)","This Payment (INR)","Total Paid (INR)","Balance Due (INR)","Payment Date","Payment Mode","Received By","Transaction Notes"]
+ ];
+ rows.forEach(p=>{
+  const s=studentMap[p.student_id]||{};
+  data.push(["DSC-"+String(p.id).replace(/-/g,"").slice(0,8).toUpperCase(),s.full_name||"",s.phone||"",s.course_type==="2_wheeler"?"2 Wheeler":s.course_type==="4_wheeler"?"4 Wheeler":s.course_type||"",durationLabel(s),Number(s.total_fee||0),Number(p.amount||0),paidBy[p.student_id]||0,Math.max(0,Number(s.total_fee||0)-(paidBy[p.student_id]||0)),p.payment_date||"",String(p.payment_method||"Cash").toUpperCase(),paymentProfiles[p.received_by]||"Owner / Staff",p.note||""]);
+ });
+ data.push([],["REPORT TOTAL","","","","","",selectedTotal,"","","","","",""]);
+ const csv="\uFEFF"+data.map(row=>row.map(csvSafe).join(",")).join("\r\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="Dipali-Scooty-Classes_Payment-Report_"+new Date().toISOString().slice(0,10)+".csv";
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 $("paymentForm").addEventListener("submit",async e=>{
  e.preventDefault();const btn=$("savePaymentBtn");btn.disabled=true;

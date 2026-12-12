@@ -1,4 +1,4 @@
-const CACHE="dipali-scooty-shell-v2";
+const CACHE="dipali-scooty-shell-v3";
 const CORE=["./","./index.html","./manifest.json","./icon.svg"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)));self.skipWaiting();});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});

@@ -37,7 +37,7 @@ button:disabled{opacity:.6;cursor:wait}.hint{font-size:12px;color:var(--muted);l
 @media(max-width:480px){.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}.module-head{align-items:flex-start}}
 footer{text-align:center;color:#839088;font-size:12px;padding:22px}
 @media(max-width:480px){h1{font-size:24px}.card{padding:18px}.tiles{grid-template-columns:1fr 1fr}}
-</style>
+\n.attendance-scroll{overflow-x:auto;margin-top:12px;border:1px solid var(--line);border-radius:14px;background:#fff}.attendance-grid{border-collapse:separate;border-spacing:0;min-width:max-content;width:100%;font-size:12px}.attendance-grid th,.attendance-grid td{padding:7px 5px;text-align:center;border-right:1px solid #edf1ee;border-bottom:1px solid #edf1ee;min-width:34px}.attendance-grid thead th{position:sticky;top:0;background:#f1f7f3;color:#52645a;font-weight:800}.attendance-grid th:first-child,.attendance-grid td:first-child{position:sticky;left:0;z-index:2;background:#fbfdfb;text-align:left;min-width:128px;max-width:150px}.attendance-grid thead th:first-child{z-index:3;background:#eaf3ed}.attendance-grid td:first-child{font-weight:700;color:#20392e;white-space:normal}.attendance-pill{display:inline-flex;align-items:center;justify-content:center;min-width:25px;height:25px;border-radius:8px;font-size:12px;font-weight:900;margin:1px}.attendance-pill.p{background:#dcf7e6;color:#08783a}.attendance-pill.a{background:#ffe1e1;color:#c62828}.attendance-pill.pending{background:#eef1ef;color:#78847d}.attendance-actions{display:flex;justify-content:center;gap:3px}.attendance-actions button{width:auto;margin:0;padding:4px 7px;border-radius:7px;font-size:11px;min-width:25px}.attendance-actions .mark-p{background:#e0f6e8;color:#08783a}.attendance-actions .mark-a{background:#ffe5e5;color:#c62828}.attendance-day{display:block;font-size:10px;font-weight:500;color:#819087}\n</style>
 </head>
 <body>
 <header><div class="top"><div class="brand">DIPALI SCOOTY CLASSES</div><h1>Driving School Management</h1><div class="sub">Admissions · Training · Attendance · Fees · Licence tracking</div></div></header>
@@ -164,6 +164,11 @@ footer{text-align:center;color:#839088;font-size:12px;padding:22px}
 </div>
 <div class="module" id="attendanceModule">
  <div class="module-head"><h3>ATTENDANCE</h3><button type="button" class="secondary" id="refreshAttendanceBtn">Refresh</button></div>
+ <div class="attendance-toolbar card" style="padding:12px;box-shadow:none;margin-top:12px">
+  <label for="attendanceMonth" style="margin:0 0 6px;display:block">महिना निवडा</label>
+  <input id="attendanceMonth" type="month" style="max-width:220px">
+  <div class="student-meta" style="margin-top:8px"><span style="color:#16834a;font-weight:800">P = Present</span> &nbsp; <span style="color:#d93636;font-weight:800">A = Absent</span> &nbsp; रिकामी जागा = Session नाही</div>
+ </div>
  <div id="attendanceList"></div>
 </div>
 <div class="module" id="licenceModule">
@@ -608,8 +613,54 @@ async function loadTraining(){
 $("trainingForm").addEventListener("submit",async e=>{e.preventDefault();try{const studentId=$("trainingStudent").value,trainerId=$("trainingTrainer").value;if(!studentId||!trainerId)throw new Error("विद्यार्थी आणि Trainer निवडा.");const s=studentCache.find(x=>x.id===studentId);const vehicle=s?.course_type||$("trainingVehicle").value;const {error}=await client.from("training_sessions").insert({student_id:studentId,trainer_user_id:trainerId,session_date:$("trainingDate").value,start_time:$("trainingStart").value||null,end_time:$("trainingEnd").value||null,vehicle_type:vehicle,progress_notes:$("trainingNotes").value.trim()||null});if(error)throw error;$("trainingForm").reset();await loadTraining();alert("Training Session Save झाली.");}catch(err){alert("Session Save झाली नाही: "+err.message);}});
 $("trainingList").addEventListener("click",async e=>{const b=e.target.closest(".session-status-btn");if(!b)return;try{const {error}=await client.from("training_sessions").update({status:b.dataset.status}).eq("id",b.dataset.id);if(error)throw error;await loadTraining();}catch(err){alert("Status बदलता आला नाही: "+err.message);}});
 $("refreshTrainingBtn").addEventListener("click",()=>loadTraining().catch(e=>alert(e.message)));
-async function loadAttendance(){const [{data:ss,error:se},{data:aa,error:ae},{data:students,error:ste},{data:profiles,error:pe}]=await Promise.all([client.from("training_sessions").select("id,student_id,trainer_user_id,session_date,start_time,status").order("session_date",{ascending:false}),client.from("attendance").select("id,session_id,student_id,trainer_user_id,attendance_status,note,marked_at"),client.from("students").select("id,full_name"),client.from("profiles").select("user_id,full_name")]);if(se||ae||ste||pe)throw(se||ae||ste||pe);const sn={},tn={},am={};(students||[]).forEach(x=>sn[x.id]=x.full_name);(profiles||[]).forEach(x=>tn[x.user_id]=x.full_name);(aa||[]).forEach(x=>am[x.session_id]=x);$("attendanceList").innerHTML=(ss||[]).length?(ss||[]).map(s=>{const a=am[s.id];return '<div class="student-item"><strong>'+escapeHTML(sn[s.student_id]||"Student")+'</strong><div class="student-meta">'+escapeHTML(s.session_date)+' · '+escapeHTML(tn[s.trainer_user_id]||"-")+' · '+escapeHTML(a?a.attendance_status.toUpperCase():"Not Marked")+'</div>'+(!a?'<div class="student-actions"><button class="secondary attendance-btn" data-id="'+s.id+'" data-status="present">Present</button><button class="secondary attendance-btn" data-id="'+s.id+'" data-status="absent">Absent</button><button class="secondary attendance-btn" data-id="'+s.id+'" data-status="rescheduled">Rescheduled</button></div>':'')+'</div>';}).join(""):'<div class="empty">Attendance साठी Training Sessions उपलब्ध नाहीत.</div>';}
-$("attendanceList").addEventListener("click",async e=>{const b=e.target.closest(".attendance-btn");if(!b)return;try{const {data:session,error:se}=await client.from("training_sessions").select("student_id,trainer_user_id").eq("id",b.dataset.id).single();if(se)throw se;const {data:u}=await client.auth.getUser();const {error}=await client.from("attendance").insert({session_id:b.dataset.id,student_id:session.student_id,trainer_user_id:session.trainer_user_id,attendance_status:b.dataset.status});if(error)throw error;await loadAttendance();}catch(err){alert("Attendance Save झाली नाही: "+err.message);}});
+let attendanceRows=[],attendanceSessions=[],attendanceStudents=[];
+function renderAttendanceCalendar(){
+ const month=$("attendanceMonth").value||new Date().toISOString().slice(0,7);
+ const [yy,mm]=month.split("-").map(Number);const days=new Date(yy,mm,0).getDate();
+ const studentNames={};attendanceStudents.forEach(x=>studentNames[x.id]=x.full_name);
+ const records={};attendanceRows.forEach(a=>{(records[a.session_id]||(records[a.session_id]=[])).push(a);});
+ const byStudent={};attendanceSessions.forEach(x=>{const key=x.student_id+"|"+Number(x.session_date.slice(8,10));(byStudent[key]||(byStudent[key]=[])).push(x);});
+ const header='<tr><th>विद्यार्थी</th>'+Array.from({length:days},(_,i)=>'<th>'+(i+1)+'<span class="attendance-day">'+['रवि','सोम','मंगळ','बुध','गुरु','शुक्र','शनि'][new Date(yy,mm-1,i+1).getDay()]+'</span></th>').join("")+'</tr>';
+ const rows=attendanceStudents.map(st=>{
+  const cells=Array.from({length:days},(_,i)=>{
+   const list=byStudent[st.id+"|"+(i+1)]||[];
+   if(!list.length)return '<td></td>';
+   const badges=list.map(sess=>{
+    const a=(records[sess.id]||[])[0];
+    if(a){const val=a.attendance_status==="present"?"P":a.attendance_status==="absent"?"A":"R";const cls=val==="P"?"p":val==="A"?"a":"pending";return '<span class="attendance-pill '+cls+'" title="'+escapeHTML(sess.session_date)+'">'+val+'</span>';}
+    return '<span class="attendance-actions"><button type="button" class="mark-p" data-session="'+sess.id+'" data-status="present" aria-label="Present">P</button><button type="button" class="mark-a" data-session="'+sess.id+'" data-status="absent" aria-label="Absent">A</button></span>';
+   }).join("");
+   return '<td>'+badges+'</td>';
+  }).join("");
+  return '<tr><td>'+escapeHTML(st.full_name||"Student")+'</td>'+cells+'</tr>';
+ }).join("");
+ $("attendanceList").innerHTML=attendanceStudents.length?'<div class="attendance-scroll"><table class="attendance-grid"><thead>'+header+'</thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">विद्यार्थी उपलब्ध नाहीत.</div>';
+}
+async function loadAttendance(){
+ const [{data:ss,error:se},{data:aa,error:ae},{data:students,error:ste}]=await Promise.all([
+  client.from("training_sessions").select("id,student_id,trainer_user_id,session_date,start_time,status").order("session_date",{ascending:true}),
+  client.from("attendance").select("id,session_id,student_id,trainer_user_id,attendance_status,note,marked_at"),
+  client.from("students").select("id,full_name").order("full_name")
+ ]);
+ if(se||ae||ste)throw(se||ae||ste);
+ attendanceSessions=(ss||[]).filter(x=>x.session_date&&x.session_date.slice(0,7)===$("attendanceMonth").value);
+ attendanceRows=aa||[];attendanceStudents=students||[];
+ renderAttendanceCalendar();
+}
+$("attendanceMonth").value=new Date().toISOString().slice(0,7);
+$("attendanceMonth").addEventListener("change",()=>loadAttendance().catch(e=>alert("Attendance उघडता आली नाही: "+e.message)));
+$("attendanceList").addEventListener("click",async e=>{
+ const b=e.target.closest("[data-session][data-status]");if(!b)return;
+ b.disabled=true;
+ try{
+  const session=attendanceSessions.find(x=>x.id===b.dataset.session);if(!session)throw new Error("Training Session सापडली नाही.");
+  const old=attendanceRows.find(x=>x.session_id===session.id);
+  const payload={session_id:session.id,student_id:session.student_id,trainer_user_id:session.trainer_user_id,attendance_status:b.dataset.status};
+  const result=old?await client.from("attendance").update({attendance_status:b.dataset.status,marked_at:new Date().toISOString()}).eq("id",old.id):await client.from("attendance").insert(payload);
+  if(result.error)throw result.error;
+  await loadAttendance();
+ }catch(err){b.disabled=false;alert("Attendance Save झाली नाही: "+err.message);}
+});
 $("refreshAttendanceBtn").addEventListener("click",()=>loadAttendance().catch(e=>alert(e.message)));
 async function loadLicence(){const [{data:students,error:se},{data:rows,error:re}]=await Promise.all([client.from("students").select("id,full_name").order("full_name"),client.from("licence_applications").select("id,student_id,learning_status,permanent_status,rto_appointment_date,test_date,service_fee,notes").order("updated_at",{ascending:false})]);if(se||re)throw(se||re);fillStudentSelect("licenceStudent",students||[]);const names={};(students||[]).forEach(s=>names[s.id]=s.full_name);$("licenceList").innerHTML=(rows||[]).map(x=>'<div class="student-item"><strong>'+escapeHTML(names[x.student_id]||"Student")+'</strong><div class="student-meta">LL: '+escapeHTML(x.learning_status)+' · DL: '+escapeHTML(x.permanent_status)+'<br>RTO: '+escapeHTML(x.rto_appointment_date||"-")+' · Test: '+escapeHTML(x.test_date||"-")+'<br>Service Fee: '+money(x.service_fee)+'<br>'+escapeHTML(x.notes||"")+'</div><button type="button" class="secondary edit-licence-btn" data-id="'+x.id+'" style="margin-top:8px">Edit Record</button></div>').join("")||'<div class="empty">Licence नोंदी नाहीत.</div>';window._licenceRows=rows||[];}
 $("licenceForm").addEventListener("submit",async e=>{e.preventDefault();try{const studentId=$("licenceStudent").value;if(!studentId)throw new Error("विद्यार्थी निवडा.");const old=(window._licenceRows||[]).find(x=>x.student_id===studentId);const payload={student_id:studentId,learning_status:$("llStatus").value,permanent_status:$("dlStatus").value,rto_appointment_date:$("rtoDate").value||null,test_date:$("licenceTestDate").value||null,service_fee:Number($("licenceFee").value||0),notes:$("licenceNotes").value.trim()||null,updated_at:new Date().toISOString()};const q=old?client.from("licence_applications").update(payload).eq("id",old.id):client.from("licence_applications").insert(payload);const {error}=await q;if(error)throw error;await loadLicence();alert("Licence माहिती Save झाली.");}catch(err){alert("Licence माहिती Save झाली नाही: "+err.message);}});

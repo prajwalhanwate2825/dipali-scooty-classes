@@ -167,7 +167,44 @@ footer{text-align:center;color:#839088;font-size:12px;padding:22px}
   <div class="form-grid"><div><label>LL Status</label><select id="llStatus"><option value="not_started">Not Started</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="completed">Completed</option></select></div><div><label>Permanent Licence Status</label><select id="dlStatus"><option value="not_started">Not Started</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="completed">Completed</option></select></div><div><label>RTO Appointment</label><input id="rtoDate" type="date"></div><div><label>Test Date</label><input id="licenceTestDate" type="date"></div><div><label>Service Fee (₹)</label><input id="licenceFee" type="number" min="0" value="0"></div><div class="wide"><label>Notes</label><input id="licenceNotes" maxlength="500"></div></div><button type="submit">Licence माहिती Save करा</button>
  </form><div id="licenceList"></div>
 </div>
-<div class="module" id="trainersModule">
+
+<div class="module" id="servicesModule">
+ <div class="module-head"><h3>RTO / OTHER SERVICES</h3><button type="button" class="secondary" id="refreshServicesBtn">Refresh</button></div>
+ <p class="hint">Admission नसलेल्या ग्राहकांसाठी स्वतंत्र नोंद. Renewal, Duplicate Licence आणि इतर RTO कामे येथे नोंदवा.</p>
+ <form id="serviceForm" class="card" style="padding:15px;box-shadow:none;margin-top:12px">
+  <h4 id="serviceFormHeading">नवीन Service Entry</h4>
+  <div class="form-grid">
+   <div class="wide"><label>ग्राहकाचे पूर्ण नाव *</label><input id="serviceCustomer" required maxlength="100" placeholder="ग्राहकाचे नाव"></div>
+   <div><label>मोबाईल नंबर</label><input id="servicePhone" maxlength="20" inputmode="tel" placeholder="मोबाईल नंबर"></div>
+   <div><label>कामाचा प्रकार *</label><select id="serviceType" required><option value="New Licence">New Licence</option><option value="Licence Renewal">Licence Renewal</option><option value="Learning Licence">Learning Licence</option><option value="Permanent Licence">Permanent Licence</option><option value="Duplicate Licence">Duplicate Licence</option><option value="Licence Correction">Licence Correction</option><option value="Other RTO Work">Other RTO Work</option></select></div>
+   <div><label>एकूण फी (₹) *</label><input id="serviceTotal" type="number" min="0" step="1" required></div>
+   <div><label>पहिली भरलेली रक्कम (₹)</label><input id="servicePaid" type="number" min="0" step="1" value="0"></div>
+   <div><label>नोंद तारीख *</label><input id="serviceDate" type="date" required></div>
+   <div><label>कामाची स्थिती</label><select id="serviceStatus"><option value="pending">Pending</option><option value="in_progress">In Progress</option><option value="completed">Completed</option><option value="on_hold">On Hold</option></select></div>
+   <div class="wide"><label>Notes / कागदपत्रांची माहिती</label><input id="serviceNotes" maxlength="500" placeholder="उदा. कागदपत्रे मिळाली / RTO तारीख"></div>
+  </div>
+  <button type="submit" id="saveServiceBtn">Service Save करा</button>
+  <button type="button" class="logout" id="cancelServiceEditBtn" style="display:none;margin-top:8px">Edit Cancel</button>
+ </form>
+ <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px">
+  <div class="student-item"><div class="student-meta">एकूण ग्राहक</div><strong id="serviceCount">0</strong></div>
+  <div class="student-item"><div class="student-meta">एकूण जमा</div><strong id="serviceCollected">₹0</strong></div>
+  <div class="student-item"><div class="student-meta">बाकी रक्कम</div><strong id="serviceBalance">₹0</strong></div>
+  <div class="student-item"><div class="student-meta">काम बाकी</div><strong id="servicePending">0</strong></div>
+ </div>
+ <label for="serviceSearch">ग्राहक शोधा</label><input id="serviceSearch" placeholder="नाव, मोबाईल किंवा कामाचा प्रकार">
+ <div id="serviceList"><div class="empty">नोंदी लोड होत आहेत...</div></div>
+ <div id="servicePaymentWrap" style="display:none;margin-top:16px">
+  <h4 id="servicePaymentHeading">Payment नोंदवा</h4>
+  <form id="servicePaymentForm" class="card" style="padding:15px;box-shadow:none">
+   <div class="hint" id="servicePaymentBalance"></div>
+   <div class="form-grid"><div><label>रक्कम (₹) *</label><input id="servicePaymentAmount" type="number" min="1" step="1" required></div><div><label>Payment Method</label><select id="servicePaymentMethod"><option value="cash">Cash</option><option value="upi">UPI</option><option value="bank">Bank</option></select></div><div><label>तारीख *</label><input id="servicePaymentDate" type="date" required></div><div class="wide"><label>Notes</label><input id="servicePaymentNote" maxlength="250"></div></div>
+   <button type="submit">Payment Save करा</button><button type="button" class="logout" id="cancelServicePaymentBtn" style="margin-top:8px">Cancel</button>
+  </form>
+  <div id="servicePaymentHistory"></div>
+ </div>
+</div>
+\n<div class="module" id="trainersModule">
  <div class="module-head"><h3>TRAINER MANAGEMENT</h3><button type="button" class="secondary" id="refreshTrainersBtn">Refresh</button></div>
  <p class="hint">येथे आधीपासून तयार असलेले Owner आणि Trainer profiles दिसतील. नवीन Auth Login तयार करण्यासाठी सुरक्षित Admin प्रक्रिया आवश्यक आहे.</p><div id="trainersList"></div>
 </div>
@@ -219,7 +256,7 @@ async function showApp(user){
  const role=(profile&&profile.role)||"student";
  currentRole=role;
  $("role").textContent=role==="owner"?"OWNER":role==="trainer"?"TRAINER":"STUDENT";
- const ownerTiles=[["Students","सर्व विद्यार्थ्यांची नोंद"],["Admissions","नवीन प्रवेश व्यवस्थापन"],["Fees & Payments","फी आणि पेमेंट नोंदी"],["Income & Expenses","उत्पन्न आणि खर्च"],["Training","सर्व Training वेळापत्रक"],["Attendance","विद्यार्थ्यांची उपस्थिती"],["Licence / RTO","लायसन्स आणि RTO नोंदी"],["Trainers","Trainer व्यवस्थापन"],["Reports","मासिक अहवाल"]];
+ const ownerTiles=[["Students","सर्व विद्यार्थ्यांची नोंद"],["Admissions","नवीन प्रवेश व्यवस्थापन"],["Fees & Payments","फी आणि पेमेंट नोंदी"],["Income & Expenses","उत्पन्न आणि खर्च"],["Training","सर्व Training वेळापत्रक"],["Attendance","विद्यार्थ्यांची उपस्थिती"],["Licence / RTO","Admission विद्यार्थ्यांचे Licence Tracking"],["RTO / Other Services","Admission शिवाय Renewal व इतर कामे"],["Trainers","Trainer व्यवस्थापन"],["Reports","मासिक अहवाल"]];
  const trainerTiles=[["My Students","फक्त मला नेमलेले विद्यार्थी"],["Today’s Classes","आजचे Training Classes"],["Attendance","उपस्थिती नोंदवा"],["Training Progress","प्रगती आणि नोंदी"]];
  const studentTiles=[["My Course","कोर्सची माहिती"],["My Training","Training वेळापत्रक"],["Fees","फीची माहिती"]];
  const tiles=role==="owner"?ownerTiles:role==="trainer"?trainerTiles:studentTiles;
@@ -514,7 +551,7 @@ async function loadStudents(){
  if(!students?.length){list.innerHTML='<div class="empty">अजून Student Admission नाही. “नवीन Admission” वर क्लिक करा.</div>';return;}
  list.innerHTML=students.map(s=>{const paid=paidByStudent[s.id]||0,balance=Math.max(0,Number(s.total_fee)-paid);return '<div class="student-item"><strong>'+escapeHTML(s.full_name)+'</strong><div class="student-meta">'+escapeHTML(s.course_type==="2_wheeler"?"2 Wheeler":"4 Wheeler")+' · '+escapeHTML(s.duration_days? (s.duration_days===15?'15 दिवस':s.duration_days===30?'1 महिना':s.duration_days===60?'2 महिने':s.duration_days===90?'3 महिने':s.duration_days===180?'6 महिने':s.duration_days===360?'12 महिने':s.duration_days+' दिवस') : (s.duration_months+' महिने'))+' · Admission: '+escapeHTML(s.admission_date||"-")+'<br>मोबाईल: '+escapeHTML(s.phone||"-")+'<br>Trainer: '+escapeHTML(names[s.assigned_trainer_user_id]||"Assign नाही")+'<br>Total Fee: ₹'+Number(s.total_fee).toLocaleString("en-IN")+' · Paid: ₹'+paid.toLocaleString("en-IN")+' · Balance: ₹'+balance.toLocaleString("en-IN")+'</div><div class="student-actions"><button type="button" class="secondary edit-student-btn" data-edit-id="'+s.id+'">Edit</button></div></div>';}).join("");
 }
-$("dashboardTiles").addEventListener("click",async e=>{const tile=e.target.closest(".tile");if(!tile)return;const title=tile.firstChild?.textContent?.trim();hideModules();try{if(title==="Students"||title==="Admissions"){await openStudentsModule();}else if(title==="Fees & Payments"){await openPaymentsModule();}else if(title==="Income & Expenses"){await openFinanceModule();}else if(title==="Training"||title==="My Students"||title==="Today’s Classes"||title==="Training Progress"){if(currentRole==="trainer"){$("trainingForm").style.display="none";}else $("trainingForm").style.display="block";$("trainingModule").style.display="block";await loadTraining();}else if(title==="Attendance"){ $("attendanceModule").style.display="block";await loadAttendance();}else if(title==="Licence / RTO"){if(currentRole!=="owner")return;$("licenceModule").style.display="block";await loadLicence();}else if(title==="Trainers"){if(currentRole!=="owner")return;$("trainersModule").style.display="block";await loadTrainersModule();}else if(title==="Reports"){if(currentRole!=="owner")return;$("reportsModule").style.display="block";await loadGeneralReports();}}catch(err){alert("विभाग उघडता आला नाही: "+err.message);}});
+$("dashboardTiles").addEventListener("click",async e=>{const tile=e.target.closest(".tile");if(!tile)return;const title=tile.firstChild?.textContent?.trim();hideModules();try{if(title==="Students"||title==="Admissions"){await openStudentsModule();}else if(title==="Fees & Payments"){await openPaymentsModule();}else if(title==="Income & Expenses"){await openFinanceModule();}else if(title==="Training"||title==="My Students"||title==="Today’s Classes"||title==="Training Progress"){if(currentRole==="trainer"){$("trainingForm").style.display="none";}else $("trainingForm").style.display="block";$("trainingModule").style.display="block";await loadTraining();}else if(title==="Attendance"){ $("attendanceModule").style.display="block";await loadAttendance();}else if(title==="Licence / RTO"){if(currentRole!=="owner")return;$("licenceModule").style.display="block";await loadLicence();}else if(title==="RTO / Other Services"){if(currentRole!=="owner")return;$("servicesModule").style.display="block";await loadOtherServices();}else if(title==="Trainers"){if(currentRole!=="owner")return;$("trainersModule").style.display="block";await loadTrainersModule();}else if(title==="Reports"){if(currentRole!=="owner")return;$("reportsModule").style.display="block";await loadGeneralReports();}}catch(err){alert("विभाग उघडता आला नाही: "+err.message);}});
 $("addStudentBtn").addEventListener("click",async()=>{try{editingStudentId=null;await loadTrainers();$("studentForm").reset();$("studentFormTitle").textContent="नवीन Admission";$("saveStudentBtn").textContent="Admission Save करा";$("paidAmount").readOnly=false;$("paidAmount").value="0";$("studentFormWrap").style.display="block";$("admissionDate").value=new Date().toISOString().slice(0,10);$("studentName").focus();}catch(err){alert("Trainer यादी मिळाली नाही: "+err.message);}});
 $("cancelStudentBtn").addEventListener("click",()=>{editingStudentId=null;$("studentFormWrap").style.display="none";$("studentForm").reset();$("paidAmount").readOnly=false;});
 $("studentsList").addEventListener("click",async e=>{const btn=e.target.closest(".edit-student-btn");if(!btn)return;const s=studentCache.find(x=>x.id===btn.dataset.editId);if(!s)return;try{await loadTrainers();editingStudentId=s.id;$("studentFormTitle").textContent="Admission Edit करा";$("saveStudentBtn").textContent="बदल Save करा";$("studentName").value=s.full_name||"";$("studentPhone").value=s.phone||"";$("studentAddress").value=s.address||"";$("courseType").value=s.course_type||"2_wheeler";$("duration").value=String(s.duration_days||((s.duration_months||1)*30));$("totalFee").value=s.total_fee??0;const payments=await client.from("payments").select("amount").eq("student_id",s.id);if(payments.error)throw payments.error;const paid=(payments.data||[]).reduce((n,p)=>n+Number(p.amount||0),0);$("paidAmount").value=paid;$("paidAmount").readOnly=true;$("admissionDate").value=s.admission_date||"";$("trainerSelect").value=s.assigned_trainer_user_id||"";$("studentNotes").value=s.notes||"";$("studentFormWrap").style.display="block";$("studentName").focus();}catch(err){alert("Admission माहिती उघडता आली नाही: "+err.message);}});
@@ -539,7 +576,7 @@ $("studentForm").addEventListener("submit",async e=>{
  finally{btn.disabled=false;}
 });
 
-const moduleIds=["studentsModule","paymentsModule","financeModule","trainingModule","attendanceModule","licenceModule","trainersModule","reportsModule"];
+const moduleIds=["studentsModule","paymentsModule","financeModule","trainingModule","attendanceModule","licenceModule","servicesModule","trainersModule","reportsModule"];
 function hideModules(){moduleIds.forEach(id=>{const el=$(id);if(el)el.style.display="none";});}
 function fillStudentSelect(id,students){const el=$(id);el.innerHTML='<option value="">विद्यार्थी निवडा</option>';(students||[]).forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.full_name+" · "+(s.phone||"");el.appendChild(o);});}
 async function loadTraining(){
@@ -567,7 +604,58 @@ async function loadLicence(){const [{data:students,error:se},{data:rows,error:re
 $("licenceForm").addEventListener("submit",async e=>{e.preventDefault();try{const studentId=$("licenceStudent").value;if(!studentId)throw new Error("विद्यार्थी निवडा.");const old=(window._licenceRows||[]).find(x=>x.student_id===studentId);const payload={student_id:studentId,learning_status:$("llStatus").value,permanent_status:$("dlStatus").value,rto_appointment_date:$("rtoDate").value||null,test_date:$("licenceTestDate").value||null,service_fee:Number($("licenceFee").value||0),notes:$("licenceNotes").value.trim()||null,updated_at:new Date().toISOString()};const q=old?client.from("licence_applications").update(payload).eq("id",old.id):client.from("licence_applications").insert(payload);const {error}=await q;if(error)throw error;await loadLicence();alert("Licence माहिती Save झाली.");}catch(err){alert("Licence माहिती Save झाली नाही: "+err.message);}});
 $("licenceList").addEventListener("click",e=>{const b=e.target.closest(".edit-licence-btn");if(!b)return;const x=(window._licenceRows||[]).find(y=>y.id===b.dataset.id);if(!x)return;$("licenceStudent").value=x.student_id;$("llStatus").value=x.learning_status;$("dlStatus").value=x.permanent_status;$("rtoDate").value=x.rto_appointment_date||"";$("licenceTestDate").value=x.test_date||"";$("licenceFee").value=x.service_fee||0;$("licenceNotes").value=x.notes||"";});
 $("refreshLicenceBtn").addEventListener("click",()=>loadLicence().catch(e=>alert(e.message)));
-async function loadTrainersModule(){const [{data:p,error:pe},{data:s,error:se}]=await Promise.all([client.from("profiles").select("user_id,full_name,role,vehicle_types").in("role",["owner","trainer"]).order("full_name"),client.from("students").select("id,full_name,assigned_trainer_user_id")]);if(pe||se)throw(pe||se);$("trainersList").innerHTML=(p||[]).map(x=>{const assigned=(s||[]).filter(y=>y.assigned_trainer_user_id===x.user_id);return '<div class="student-item"><strong>'+escapeHTML(x.full_name)+'</strong><div class="student-meta">'+escapeHTML(x.role.toUpperCase())+' · '+escapeHTML((x.vehicle_types||[]).join(", "))+'<br>Assigned Students: '+assigned.length+(assigned.length?'<br>'+assigned.map(y=>escapeHTML(y.full_name)).join(", "):"")+'</div></div>';}).join("")||'<div class="empty">Trainer profiles नाहीत.</div>';}
+
+let otherServiceRows=[],editingOtherServiceId=null,activeServicePaymentId=null;
+const serviceStatusLabel=v=>({pending:"Pending",in_progress:"In Progress",completed:"Completed",on_hold:"On Hold"}[v]||v||"-");
+function servicePaidTotal(id){return (window._servicePayments||[]).filter(p=>p.service_id===id).reduce((n,p)=>n+Number(p.amount||0),0);}
+async function loadOtherServices(){
+ if(currentRole!=="owner")return;
+ $("serviceList").innerHTML='<div class="empty">Service नोंदी लोड होत आहेत...</div>';
+ const [{data:rows,error:re},{data:payments,error:pe}]=await Promise.all([
+  client.from("other_services").select("id,customer_name,phone,service_type,total_fee,service_date,work_status,notes,created_at").order("service_date",{ascending:false}),
+  client.from("other_service_payments").select("id,service_id,amount,payment_method,payment_date,note,created_at").order("payment_date",{ascending:false})
+ ]);
+ if(re||pe)throw(re||pe);
+ otherServiceRows=rows||[];window._servicePayments=payments||[];
+ const totals=otherServiceRows.map(x=>({total:Number(x.total_fee||0),paid:servicePaidTotal(x.id),status:x.work_status}));
+ $("serviceCount").textContent=String(otherServiceRows.length);
+ $("serviceCollected").textContent=money(totals.reduce((n,x)=>n+x.paid,0));
+ $("serviceBalance").textContent=money(totals.reduce((n,x)=>n+Math.max(0,x.total-x.paid),0));
+ $("servicePending").textContent=String(totals.filter(x=>x.status!=="completed").length);
+ renderOtherServices();
+}
+function renderOtherServices(){
+ const q=$("serviceSearch").value.trim().toLowerCase();
+ const rows=otherServiceRows.filter(x=>(x.customer_name+" "+(x.phone||"")+" "+x.service_type).toLowerCase().includes(q));
+ $("serviceList").innerHTML=rows.length?rows.map(x=>{const paid=servicePaidTotal(x.id),bal=Math.max(0,Number(x.total_fee||0)-paid);return '<div class="student-item"><strong>'+escapeHTML(x.customer_name)+' · '+escapeHTML(x.service_type)+'</strong><div class="student-meta">मोबाईल: '+escapeHTML(x.phone||"-")+' · तारीख: '+escapeHTML(x.service_date)+'<br>एकूण फी: '+money(x.total_fee)+' · जमा: '+money(paid)+' · बाकी: '+money(bal)+'<br>स्थिती: '+escapeHTML(serviceStatusLabel(x.work_status))+'<br>'+escapeHTML(x.notes||"")+'</div><div class="student-actions"><button type="button" class="secondary service-pay-btn" data-id="'+x.id+'">Add Payment</button><button type="button" class="secondary service-edit-btn" data-id="'+x.id+'">Edit</button></div></div>';}).join(""):'<div class="empty">या शोधासाठी Service नोंद सापडली नाही.</div>';
+}
+$("serviceSearch").addEventListener("input",renderOtherServices);
+$("serviceForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(currentRole!=="owner")return;
+ const btn=$("saveServiceBtn");btn.disabled=true;
+ try{
+  const total=Number($("serviceTotal").value),paid=Number($("servicePaid").value||0);
+  if(!Number.isFinite(total)||total<0||!Number.isFinite(paid)||paid<0||paid>total)throw new Error("पहिली भरलेली रक्कम 0 ते एकूण फीच्या मर्यादेत असावी.");
+  const payload={customer_name:$("serviceCustomer").value.trim(),phone:$("servicePhone").value.trim()||null,service_type:$("serviceType").value,total_fee:total,service_date:$("serviceDate").value,work_status:$("serviceStatus").value,notes:$("serviceNotes").value.trim()||null};
+  let id=editingOtherServiceId;
+  if(id){const {error}=await client.from("other_services").update(payload).eq("id",id);if(error)throw error;}
+  else{const {data,error}=await client.from("other_services").insert(payload).select("id").single();if(error)throw error;id=data.id;if(paid>0){const {error:payError}=await client.from("other_service_payments").insert({service_id:id,amount:paid,payment_method:"cash",payment_date:payload.service_date,note:"पहिली भरलेली रक्कम"});if(payError)throw payError;}}
+  editingOtherServiceId=null;$("serviceForm").reset();$("serviceDate").value=new Date().toISOString().slice(0,10);$("servicePaid").disabled=false;$("serviceFormHeading").textContent="नवीन Service Entry";$("saveServiceBtn").textContent="Service Save करा";$("cancelServiceEditBtn").style.display="none";await loadOtherServices();alert("Service नोंद Save झाली.");
+ }catch(err){alert("Service Save झाली नाही: "+err.message);}finally{btn.disabled=false;}
+});
+$("serviceList").addEventListener("click",async e=>{
+ const pay=e.target.closest(".service-pay-btn"),edit=e.target.closest(".service-edit-btn");
+ if(pay){const x=otherServiceRows.find(y=>y.id===pay.dataset.id);if(!x)return;activeServicePaymentId=x.id;const bal=Math.max(0,Number(x.total_fee||0)-servicePaidTotal(x.id));$("servicePaymentWrap").style.display="block";$("servicePaymentHeading").textContent=x.customer_name+" — Payment";$("servicePaymentBalance").textContent="एकूण फी: "+money(x.total_fee)+" · जमा: "+money(servicePaidTotal(x.id))+" · बाकी: "+money(bal);$("servicePaymentAmount").max=String(bal);$("servicePaymentAmount").value="";$("servicePaymentDate").value=new Date().toISOString().slice(0,10);const hist=(window._servicePayments||[]).filter(p=>p.service_id===x.id);$("servicePaymentHistory").innerHTML=hist.length?'<h4>Payment History</h4>'+hist.map(p=>'<div class="student-item"><strong>'+money(p.amount)+'</strong><div class="student-meta">'+escapeHTML(p.payment_date)+' · '+escapeHTML((p.payment_method||"cash").toUpperCase())+' · '+escapeHTML(p.note||"")+'</div></div>').join(""):'<div class="empty">Payment History नाही.</div>';return;}
+ if(edit){const x=otherServiceRows.find(y=>y.id===edit.dataset.id);if(!x)return;editingOtherServiceId=x.id;$("serviceCustomer").value=x.customer_name||"";$("servicePhone").value=x.phone||"";$("serviceType").value=x.service_type;$("serviceTotal").value=x.total_fee;$("servicePaid").value=servicePaidTotal(x.id);$("servicePaid").disabled=true;$("serviceDate").value=x.service_date||"";$("serviceStatus").value=x.work_status||"pending";$("serviceNotes").value=x.notes||"";$("serviceFormHeading").textContent="Service माहिती Edit करा";$("saveServiceBtn").textContent="बदल Save करा";$("cancelServiceEditBtn").style.display="block";$("serviceForm").scrollIntoView({behavior:"smooth",block:"start"});}
+});
+$("cancelServiceEditBtn").addEventListener("click",()=>{editingOtherServiceId=null;$("serviceForm").reset();$("servicePaid").disabled=false;$("serviceDate").value=new Date().toISOString().slice(0,10);$("serviceFormHeading").textContent="नवीन Service Entry";$("saveServiceBtn").textContent="Service Save करा";$("cancelServiceEditBtn").style.display="none";});
+$("servicePaymentForm").addEventListener("submit",async e=>{
+ e.preventDefault();const btn=e.submitter||$("servicePaymentForm").querySelector('button[type="submit"]');btn.disabled=true;
+ try{const x=otherServiceRows.find(y=>y.id===activeServicePaymentId);if(!x)throw new Error("Service नोंद सापडली नाही.");const amount=Number($("servicePaymentAmount").value),bal=Math.max(0,Number(x.total_fee||0)-servicePaidTotal(x.id));if(!Number.isFinite(amount)||amount<=0||amount>bal)throw new Error("Payment रक्कम बाकी फीपेक्षा जास्त असू शकत नाही.");const {error}=await client.from("other_service_payments").insert({service_id:x.id,amount,payment_method:$("servicePaymentMethod").value,payment_date:$("servicePaymentDate").value,note:$("servicePaymentNote").value.trim()||null});if(error)throw error;$("servicePaymentForm").reset();$("servicePaymentWrap").style.display="none";await loadOtherServices();alert("Payment नोंद Save झाली.");}catch(err){alert("Payment Save झाली नाही: "+err.message);}finally{btn.disabled=false;}
+});
+$("cancelServicePaymentBtn").addEventListener("click",()=>{$("servicePaymentWrap").style.display="none";activeServicePaymentId=null;});
+$("refreshServicesBtn").addEventListener("click",()=>loadOtherServices().catch(e=>alert("लोड झाले नाही: "+e.message)));
+\nasync function loadTrainersModule(){const [{data:p,error:pe},{data:s,error:se}]=await Promise.all([client.from("profiles").select("user_id,full_name,role,vehicle_types").in("role",["owner","trainer"]).order("full_name"),client.from("students").select("id,full_name,assigned_trainer_user_id")]);if(pe||se)throw(pe||se);$("trainersList").innerHTML=(p||[]).map(x=>{const assigned=(s||[]).filter(y=>y.assigned_trainer_user_id===x.user_id);return '<div class="student-item"><strong>'+escapeHTML(x.full_name)+'</strong><div class="student-meta">'+escapeHTML(x.role.toUpperCase())+' · '+escapeHTML((x.vehicle_types||[]).join(", "))+'<br>Assigned Students: '+assigned.length+(assigned.length?'<br>'+assigned.map(y=>escapeHTML(y.full_name)).join(", "):"")+'</div></div>';}).join("")||'<div class="empty">Trainer profiles नाहीत.</div>';}
 $("refreshTrainersBtn").addEventListener("click",()=>loadTrainersModule().catch(e=>alert(e.message)));
 function reportDateFilter(rows,dateField){const mode=$("generalReportPeriod").value,now=new Date();now.setHours(0,0,0,0);let from=null;if(mode==="today")from=now;if(mode==="week"){from=new Date(now);from.setDate(from.getDate()-6);}if(mode==="month")from=new Date(now.getFullYear(),now.getMonth(),1);return rows.filter(x=>!from||new Date(String(x[dateField]||"").slice(0,10)+"T12:00:00")>=from);}
 let reportData={};

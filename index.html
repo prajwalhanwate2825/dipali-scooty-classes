@@ -879,7 +879,7 @@ function renderAttendanceCalendar(){
    if(!list.length)return '<td></td>';
    const badges=list.map(sess=>{
     const a=(records[sess.id]||[])[0];
-    const status=String(a?.attendance_status||"").toLowerCase();const val=(status==="present"||status==="p")?"P":(status==="absent"||status==="a")?"A":(a?"R":"");const cls=val==="P"?"p":val==="A"?"a":"pending";const current= a?'<span class="attendance-pill '+cls+'" title="'+escapeHTML(sess.session_date)+'">'+val+'</span>':"";return current+'<span class="attendance-actions"><button type="button" class="mark-p" data-session="'+sess.id+'" data-status="present" aria-label="Present">P</button><button type="button" class="mark-a" data-session="'+sess.id+'" data-status="absent" aria-label="Absent">A</button></span>';
+    const status=String(a?.attendance_status||"").toLowerCase();const val=(status==="present"||status==="p")?"P":(status==="absent"||status==="a")?"A":(a?"R":"");const cls=val==="P"?"p":val==="A"?"a":"pending";const current= a?'<span class="attendance-pill '+cls+'" title="'+escapeHTML(sess.session_date)+'">'+val+'</span>':"";return current+(a?'<span class="attendance-actions"><button type="button" class="edit-attendance-btn" data-edit-session="'+sess.id+'">बदला</button></span>':'<span class="attendance-actions"><button type="button" class="mark-p" data-session="'+sess.id+'" data-status="present" aria-label="Present">P</button><button type="button" class="mark-a" data-session="'+sess.id+'" data-status="absent" aria-label="Absent">A</button></span>');
    }).join("");
    return '<td>'+badges+'</td>';
   }).join("");
@@ -894,13 +894,15 @@ async function loadAttendance(){
   client.from("students").select("id,full_name").order("full_name")
  ]);
  if(se||ae||ste)throw(se||ae||ste);
- attendanceSessions=(ss||[]).filter(x=>x.session_date&&x.session_date.slice(0,7)===$("attendanceMonth").value);
+ attendanceSessions=(ss||[]).filter(x=>x.session_date&&x.session_date.slice(0,7)===$("attendanceMonth").value&&String(x.status||"").toLowerCase()!=="cancelled");
  attendanceRows=aa||[];attendanceStudents=students||[];
  renderAttendanceCalendar();
 }
 $("attendanceMonth").value=new Date().toISOString().slice(0,7);
 $("attendanceMonth").addEventListener("change",()=>loadAttendance().catch(e=>alert("Attendance उघडता आली नाही: "+e.message)));
 $("attendanceList").addEventListener("click",async e=>{
+ const edit=e.target.closest("[data-edit-session]");
+ if(edit){const id=edit.dataset.editSession;edit.parentElement.innerHTML='<button type="button" class="mark-p" data-session="'+id+'" data-status="present" aria-label="Present">P</button><button type="button" class="mark-a" data-session="'+id+'" data-status="absent" aria-label="Absent">A</button>';return;}
  const b=e.target.closest("[data-session][data-status]");if(!b)return;
  b.disabled=true;
  try{

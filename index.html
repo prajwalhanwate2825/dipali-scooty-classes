@@ -286,12 +286,16 @@ async function openFinanceModule(){
 async function loadFinance(){
  $("incomeList").innerHTML='<div class="empty">उत्पन्न नोंदी लोड होत आहेत...</div>';
  $("expenseList").innerHTML='<div class="empty">खर्च नोंदी लोड होत आहेत...</div>';
- const [{data:payments,error:pErr},{data:expenses,error:eErr}]=await Promise.all([
+ const [{data:payments,error:pErr},{data:expenses,error:eErr},{data:servicePays,error:spErr},{data:services,error:ssErr}]=await Promise.all([
   client.from("payments").select("id,amount,income_type,payment_method,payment_date,note,created_at").order("payment_date",{ascending:false}),
-  client.from("expenses").select("id,title,category,amount,expense_date").order("expense_date",{ascending:false})
+  client.from("expenses").select("id,title,category,amount,expense_date").order("expense_date",{ascending:false}),
+  client.from("other_service_payments").select("id,service_id,amount,payment_method,payment_date,note,created_at").order("payment_date",{ascending:false}),
+  client.from("other_services").select("id,customer_name,service_type")
  ]);
- if(pErr||eErr)throw(pErr||eErr);
- financePayments=payments||[];financeExpenses=expenses||[];
+ if(pErr||eErr||spErr||ssErr)throw(pErr||eErr||spErr||ssErr);
+ const serviceMap={};(services||[]).forEach(x=>serviceMap[x.id]=x);
+ const otherIncome=(servicePays||[]).map(x=>{const svc=serviceMap[x.service_id]||{};return {...x,income_type:"RTO / Other Service",note:[svc.customer_name,svc.service_type,x.note].filter(Boolean).join(" · ")};});
+ financePayments=[...(payments||[]),...otherIncome];financeExpenses=expenses||[];
  renderFinance();
 }
 function renderFinance(){
@@ -640,7 +644,7 @@ $("serviceForm").addEventListener("submit",async e=>{
   let id=editingOtherServiceId;
   if(id){const {error}=await client.from("other_services").update(payload).eq("id",id);if(error)throw error;}
   else{const {data,error}=await client.from("other_services").insert(payload).select("id").single();if(error)throw error;id=data.id;if(paid>0){const {error:payError}=await client.from("other_service_payments").insert({service_id:id,amount:paid,payment_method:"cash",payment_date:payload.service_date,note:"पहिली भरलेली रक्कम"});if(payError)throw payError;}}
-  editingOtherServiceId=null;$("serviceForm").reset();$("serviceDate").value=new Date().toISOString().slice(0,10);$("servicePaid").disabled=false;$("serviceFormHeading").textContent="नवीन Service Entry";$("saveServiceBtn").textContent="Service Save करा";$("cancelServiceEditBtn").style.display="none";await loadOtherServices();alert("Service नोंद Save झाली.");
+  editingOtherServiceId=null;$("serviceForm").reset();$("servicePaid").disabled=false;$("serviceDate").value=new Date().toISOString().slice(0,10);$("servicePaid").disabled=false;$("serviceFormHeading").textContent="नवीन Service Entry";$("saveServiceBtn").textContent="Service Save करा";$("cancelServiceEditBtn").style.display="none";await loadOtherServices();alert("Service नोंद Save झाली.");
  }catch(err){alert("Service Save झाली नाही: "+err.message);}finally{btn.disabled=false;}
 });
 $("serviceList").addEventListener("click",async e=>{

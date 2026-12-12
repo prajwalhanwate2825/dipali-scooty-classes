@@ -210,7 +210,8 @@ footer{text-align:center;color:#839088;font-size:12px;padding:22px}
   <div id="servicePaymentHistory"></div>
  </div>
 </div>
-\n<div class="module" id="trainersModule">
+
+<div class="module" id="trainersModule">
  <div class="module-head"><h3>TRAINER MANAGEMENT</h3><button type="button" class="secondary" id="refreshTrainersBtn">Refresh</button></div>
  <p class="hint">येथे आधीपासून तयार असलेले Owner आणि Trainer profiles दिसतील. नवीन Auth Login तयार करण्यासाठी सुरक्षित Admin प्रक्रिया आवश्यक आहे.</p><div id="trainersList"></div>
 </div>
@@ -679,5 +680,6 @@ $("generalPdfBtn").addEventListener("click",()=>{const rows=generalReportRows(),
 $("logoutBtn").addEventListener("click",async()=>{await client.auth.signOut();$("app").style.display="none";$("loginCard").style.display="block";$("authForm").reset();$("message").className="";});
 client.auth.getSession().then(({data})=>{if(data.session)showApp(data.session.user).catch(err=>message(err.message,"error"));});
 </script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("PWA service worker:",err)));}</script>\n</body>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("PWA service worker:",err)));}</script>
+</body>
 </html>

@@ -92,13 +92,58 @@ footer{padding:28px 15px}
 @media(max-width:620px){header{padding:24px 17px 48px}main{padding:0 12px 30px}.card{padding:17px;border-radius:17px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tile{min-height:102px;padding:14px 12px;font-size:13px}.tile small{font-size:11px}.module{padding:14px;margin-top:14px;border-radius:15px}.module-head{flex-wrap:wrap}.module-head h3{font-size:15px}#dashboardTitle{font-size:20px}.student-actions{flex-wrap:wrap}.student-actions button{flex:1 1 auto}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 
+
+.login-brand{display:flex;align-items:center;gap:13px;margin:0 0 18px}.login-brand img{width:58px;height:58px;border-radius:17px;object-fit:cover;box-shadow:0 8px 18px #b0006028;border:2px solid #fff}
+/* DIPALI SCOOTY CLASSES — premium visual system */
+:root{--bg:#f3f6f4;--ink:#172b23;--muted:#708078;--green:#146b49;--green-dark:#0c3327;--line:#dfe9e2;--soft:#edf5ef;--gold:#c49a43;--shadow:0 14px 34px rgba(13,52,37,.09)}
+body{background:linear-gradient(145deg,#f7faf7 0%,#edf4ef 52%,#f8faf8 100%);color:var(--ink)}
+header{background:linear-gradient(118deg,#09291f 0%,#104c36 56%,#1b7250 100%);padding:24px 22px 48px;box-shadow:0 12px 30px #09291f20}
+header:before{content:"";position:absolute;width:360px;height:360px;right:-110px;top:-230px;border-radius:50%;border:1px solid #ffffff22;box-shadow:0 0 0 30px #ffffff08,0 0 0 65px #ffffff06}
+.brand{display:flex;align-items:center;gap:11px;font-size:12px;letter-spacing:2px;color:#d9c18a}
+.brand img{width:44px;height:44px;object-fit:cover;border-radius:14px;border:2px solid #ffffff70;box-shadow:0 6px 16px #0003}
+h1{font-weight:800;letter-spacing:-.8px}
+.sub{letter-spacing:.15px}
+main{max-width:1220px}
+#app{background:transparent;border:0;box-shadow:none;padding:22px 0}
+.welcome{display:flex;align-items:center;gap:10px;color:#143b2b}
+.role{background:linear-gradient(135deg,#eaf3ed,#dcebe1);border:1px solid #cfe0d4;color:#14583d}
+#dashboardTitle{color:#123c2b;font-size:25px;font-weight:850;margin-top:27px!important}
+#dashboardSubtitle{font-size:13px;color:#748279}
+.tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.tile{min-height:145px;padding:17px 18px;border-radius:19px;border:1px solid #e1eae3;background:linear-gradient(145deg,#fff 0%,#f7faf8 100%);box-shadow:0 8px 18px #123c2b0b, inset 0 1px 0 #fff;display:flex;flex-direction:column;justify-content:flex-start;gap:7px;position:relative;overflow:hidden}
+.tile:before{display:none}
+.tile:after{content:"";position:absolute;inset:auto -25px -42px auto;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,#dcebe1aa,transparent 70%);pointer-events:none}
+.tile:hover{transform:translateY(-4px);border-color:#b9d3c2;box-shadow:0 16px 28px #123c2b18,inset 0 1px 0 #fff}
+.tile-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;color:#fff;background:linear-gradient(145deg,#247d58,#0f5138);box-shadow:0 7px 13px #145b3e30,inset 0 1px 0 #ffffff66;position:relative;z-index:1}
+.tile-icon svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tile-title{font-size:14px;font-weight:800;color:#173b2b;line-height:1.3;position:relative;z-index:1}
+.tile small{font-size:11.5px;line-height:1.45;color:#77847c;position:relative;z-index:1}
+.card,.module{border:1px solid #e1eae3;border-radius:20px;box-shadow:0 12px 30px rgba(15,55,37,.065),inset 0 1px 0 #fff}
+.module{background:linear-gradient(145deg,#fff,#fbfdfb)}
+.module-head h3{font-weight:850;color:#153d2b}
+.student-item{border-radius:15px;box-shadow:0 5px 14px #143d2b09,inset 0 1px 0 #fff;transition:transform .16s ease,box-shadow .16s ease}
+.student-item:hover{transform:translateY(-2px);box-shadow:0 9px 20px #143d2b12}
+button{background:linear-gradient(135deg,#1b7952,#0e5037);border:1px solid #0e5037;box-shadow:0 5px 12px #10583d25,inset 0 1px 0 #ffffff42;font-weight:750;letter-spacing:.1px}
+button:hover{filter:brightness(1.07);transform:translateY(-1px)}
+button.secondary,.notification-btn{background:linear-gradient(145deg,#f0f6f1,#e3eee6);border:1px solid #d2e3d7;color:#175a3e;box-shadow:0 3px 8px #123c2b0a,inset 0 1px 0 #fff}
+button.logout{background:linear-gradient(135deg,#253b32,#14271f)}
+input,select,textarea{border-radius:12px!important;border-color:#d8e4dc!important;background:#fff!important}
+input:focus,select:focus,textarea:focus{border-color:#398363!important;box-shadow:0 0 0 3px #1a76501c!important}
+.notification-panel{border-radius:17px;box-shadow:var(--shadow)}
+#accessNote{margin-top:18px;padding:10px 13px;border-left:3px solid var(--gold);background:#fffaf0;border-radius:0 10px 10px 0;color:#78643a}
+.login{background:linear-gradient(145deg,#fff,#f8fbf8);border:1px solid #dfe9e2;box-shadow:0 20px 50px #103c2b16}
+.login h2{color:#153c2b;font-weight:850}
+@media(max-width:900px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){#app{padding:14px 0}.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{min-height:132px;padding:14px;border-radius:16px}.tile-icon{width:43px;height:43px;border-radius:13px}.tile-title{font-size:12.5px}.tile small{font-size:10.5px}.brand img{width:40px;height:40px}header{padding-bottom:43px}}
+@media(prefers-reduced-motion:reduce){.tile,.student-item,button{transition:none!important}}
+
 </style>
 </head>
 <body>
-<header><div class="top"><div class="brand">DIPALI SCOOTY CLASSES</div><h1>Driving School Management</h1><div class="sub">Admissions · Training · Attendance · Fees · Licence tracking</div></div></header>
+<header><div class="top"><div class="brand"><img src="./icon-192.png" alt="Dipali Scooty Classes app icon">DIPALI SCOOTY CLASSES</div><h1>Driving School Management</h1><div class="sub">Admissions · Training · Attendance · Fees · Licence tracking</div></div></header>
 <main>
 <section class="card login" id="loginCard">
-<h2 style="margin:0 0 18px">Staff Login</h2><p class="hint">Login ID आणि Password वापरून प्रवेश करा.</p>
+<div class="login-brand"><img src="./icon-192.png" alt="Dipali Scooty Classes app icon"><div><h2 style="margin:0">Staff Login</h2><div class="hint" style="margin-top:3px">DIPALI SCOOTY CLASSES</div></div></div><p class="hint">Login ID आणि Password वापरून प्रवेश करा.</p>
 <form id="authForm">
 <label for="loginId">Login ID</label><input id="loginId" type="text" autocomplete="username" required autocapitalize="none" spellcheck="false" placeholder="उदा. Bhagwat2528">
 <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required minlength="8" placeholder="तुमचा Password">
@@ -325,6 +370,28 @@ $("authForm").addEventListener("submit",async e=>{
  }catch(err){message(err.message||"Login करता आला नाही. पुन्हा प्रयत्न करा.","error");}
  finally{btn.disabled=false;}
 });
+function dashboardIcon(title){
+ const paths={
+ "Students":'<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1"/><path d="M16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.5V20"/>',
+ "Admissions":'<path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/>',
+ "Fees & Payments":'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
+ "Income & Expenses":'<path d="M4 19V9m6 10V5m6 14v-7m5 7H2"/>',
+ "Training":'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 2v4m8-4v4M3 9h18M9 13l2 2 4-4"/>',
+ "Attendance":'<path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8l-5-5z"/><path d="M14 3v5h7M7 14l3 3 6-6"/>',
+ "Licence / RTO":'<path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h5M8 17h8"/>',
+ "RTO / Other Services":'<path d="M4 7h16v13H4z"/><path d="M8 7V5a4 4 0 0 1 8 0v2M8 13h8"/>',
+ "Trainers":'<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M17 8h4m-2-2v4"/>',
+ "Reports":'<path d="M4 20V10m6 10V4m6 16v-7m5 7H2"/>',
+ "My Students":'<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M17 8h4"/>',
+ "Today’s Classes":'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 2v4m8-4v4M3 9h18"/>',
+ "Training Progress":'<path d="M4 19V5m0 14h17"/><path d="m7 15 4-4 3 2 5-6"/>',
+ "My Course":'<path d="M3 5.5A3.5 3.5 0 0 1 6.5 2H21v17H6.5A3.5 3.5 0 0 0 3 22z"/><path d="M3 5.5V22m5-15h8"/>',
+ "My Training":'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ "Fees":'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-13 4h4"/>'
+ };
+ const p=paths[title]||'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';
+ return '<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
+}
 async function showApp(user){
  const {data:profile,error}=await client.from("profiles").select("full_name,role,vehicle_types").eq("user_id",user.id).maybeSingle();
  if(error)throw error;
@@ -340,7 +407,7 @@ async function showApp(user){
  const tiles=role==="owner"?ownerTiles:role==="trainer"?trainerTiles:studentTiles;
  $("dashboardTitle").textContent=role==="owner"?"Owner Dashboard":role==="trainer"?"Trainer Dashboard":"Student Dashboard";
  $("dashboardSubtitle").textContent=role==="owner"?"पूर्ण शाळेचे व्यवस्थापन आणि आर्थिक नियंत्रण.":role==="trainer"?"फक्त Assigned Students आणि Training कामकाज.":"तुमच्या कोर्सची माहिती.";
- $("dashboardTiles").innerHTML=tiles.map(([title,desc])=>'<div class="tile">'+title+'<small>'+desc+'</small></div>').join("");
+ $("dashboardTiles").innerHTML=tiles.map(([title,desc])=>'<div class="tile"><span class="tile-icon">'+dashboardIcon(title)+'</span><span class="tile-title">'+escapeHTML(title)+'</span><small>'+escapeHTML(desc)+'</small></div>').join("");
  loadNotifications().catch(err=>console.warn("Notifications:",err.message));
  $("accessNote").textContent=role==="owner"?"Owner access सक्रिय आहे. शाळेचे व्यवस्थापन आणि अहवाल येथे उपलब्ध आहेत.":role==="trainer"?"Trainer access सक्रिय आहे. तुमच्या कामासाठी उपलब्ध विभाग येथे दिसतील.":"Student access सक्रिय आहे.";
 }

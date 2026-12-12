@@ -89,6 +89,7 @@ footer{text-align:center;color:#839088;font-size:12px;padding:22px}
    <div><label for="paymentFrom">From</label><input id="paymentFrom" type="date"></div>
    <div><label for="paymentTo">To</label><input id="paymentTo" type="date"></div>
    <div style="display:flex;align-items:end"><button type="button" class="secondary" id="downloadPaymentReportBtn" style="width:100%">Download Report (CSV)</button></div>
+   <div class="wide"><button type="button" class="secondary" id="printPaymentReportBtn" style="width:100%;margin-top:10px">Print Report / Save as PDF</button><div class="hint">Android: Print उघडल्यानंतर Printer मध्ये “Save as PDF” निवडा. मग Save करून PDF फोनमध्ये डाउनलोड करा.</div></div>
   </div>
  </div>
  <div id="paymentHistory"><div class="empty">Payment History लोड होत आहे...</div></div>
@@ -252,6 +253,23 @@ $("cancelPaymentBtn").addEventListener("click",()=>{$("paymentForm").reset();$("
 $("paymentSearch").addEventListener("input",renderPaymentHistory);
 ["paymentDateFilter","paymentFrom","paymentTo"].forEach(id=>$(id).addEventListener("change",renderPaymentHistory));
 $("paymentHistory").addEventListener("click",e=>{const view=e.target.closest(".view-receipt-btn"),print=e.target.closest(".print-receipt-btn");if(view)openReceipt(view.dataset.paymentId,false);if(print)openReceipt(print.dataset.paymentId,true);});
+$("printPaymentReportBtn").addEventListener("click",()=>{
+ const rows=filteredPaymentRecords(),studentMap={};paymentStudents.forEach(s=>studentMap[s.id]=s);
+ const paidBy={};paymentRecords.forEach(p=>paidBy[p.student_id]=(paidBy[p.student_id]||0)+Number(p.amount||0));
+ const totalPaid=Object.values(paidBy).reduce((n,v)=>n+v,0);
+ const totalFees=paymentStudents.reduce((n,s)=>n+Number(s.total_fee||0),0);
+ const balance=paymentStudents.reduce((n,s)=>n+Math.max(0,Number(s.total_fee||0)-(paidBy[s.id]||0)),0);
+ const collection=rows.reduce((n,p)=>n+Number(p.amount||0),0);
+ const mode=$("paymentDateFilter").value;
+ const period=mode==="today"?"Today":mode==="week"?"This Week":mode==="month"?"This Month":mode==="custom"?(($("paymentFrom").value||"Start")+" to "+($("paymentTo").value||"Today")):"All Transactions";
+ const tr=rows.map(p=>{
+  const s=studentMap[p.student_id]||{};
+  return "<tr><td>"+escapeHTML("DSC-"+String(p.id).replace(/-/g,"").slice(0,8).toUpperCase())+"</td><td>"+escapeHTML(s.full_name||"-")+"</td><td>"+escapeHTML(s.phone||"-")+"</td><td>"+escapeHTML(s.course_type==="2_wheeler"?"2 Wheeler":s.course_type==="4_wheeler"?"4 Wheeler":s.course_type||"-")+" / "+escapeHTML(durationLabel(s))+"</td><td>"+money(s.total_fee)+"</td><td>"+money(p.amount)+"</td><td>"+money(paidBy[p.student_id]||0)+"</td><td>"+money(Math.max(0,Number(s.total_fee||0)-(paidBy[p.student_id]||0)))+"</td><td>"+escapeHTML(p.payment_date||"-")+"</td><td>"+escapeHTML((p.payment_method||"Cash").toUpperCase())+"</td><td>"+escapeHTML(paymentProfiles[p.received_by]||"Owner / Staff")+"</td><td>"+escapeHTML(p.note||"-")+"</td></tr>";
+ }).join("");
+ const w=window.open("","_blank");if(!w){alert("PDF/Print साठी browser popup allow करा.");return;}
+ w.document.open();w.document.write("<!doctype html><html><head><meta charset='utf-8'><title>DIPALI SCOOTY CLASSES - Payment Report</title><style>@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#17231f;margin:0;font-size:10px}.head{border-bottom:3px solid #176b4b;padding-bottom:12px;margin-bottom:14px}h1{font-size:22px;margin:0;color:#176b4b}h2{font-size:14px;margin:5px 0}.meta{color:#5d6b64;font-size:10px}.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}.box{border:1px solid #dce5df;border-radius:6px;padding:9px}.box b{display:block;font-size:15px;margin-top:5px}table{width:100%;border-collapse:collapse;font-size:8px}th{background:#e8f4ed;color:#173b2d;text-align:left}th,td{border:1px solid #d9e2dc;padding:6px;vertical-align:top}thead{display:table-header-group}tr{break-inside:avoid}.foot{margin-top:14px;color:#66736c;font-size:9px}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><div class='head'><h1>DIPALI SCOOTY CLASSES</h1><h2>PAYMENT COLLECTION REPORT</h2><div class='meta'>Report Period: "+escapeHTML(period)+" | Generated: "+escapeHTML(new Date().toLocaleString("en-IN"))+"</div></div><div class='summary'><div class='box'>Total Course Fees<b>"+money(totalFees)+"</b></div><div class='box'>Total Collected<b>"+money(totalPaid)+"</b></div><div class='box'>Outstanding Balance<b>"+money(balance)+"</b></div><div class='box'>Selected Period Collection<b>"+money(collection)+"</b></div></div><h2>Payment Transaction Details ("+rows.length+")</h2><table><thead><tr><th>Receipt</th><th>Student</th><th>Mobile</th><th>Course / Duration</th><th>Total Fee</th><th>This Payment</th><th>Total Paid</th><th>Balance</th><th>Date</th><th>Mode</th><th>Received By</th><th>Notes</th></tr></thead><tbody>"+(tr||"<tr><td colspan='12'>No payment records found for selected filter.</td></tr>")+"</tbody></table><div class='foot'>This report is generated from DIPALI SCOOTY CLASSES payment records. Previous payment entries remain unchanged.</div><script>window.onload=function(){setTimeout(function(){window.print()},500)};<\/script></body></html>");
+ w.document.close();
+});
 $("downloadPaymentReportBtn").addEventListener("click",()=>{
  const rows=filteredPaymentRecords(),studentMap={};paymentStudents.forEach(s=>studentMap[s.id]=s);
  const paidBy={};paymentRecords.forEach(p=>paidBy[p.student_id]=(paidBy[p.student_id]||0)+Number(p.amount||0));

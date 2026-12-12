@@ -836,7 +836,8 @@ $("serviceForm").addEventListener("submit",async e=>{
  const btn=$("saveServiceBtn");btn.disabled=true;
  try{
   const total=Number($("serviceTotal").value),paid=Number($("servicePaid").value||0);
-  if(!Number.isFinite(total)||total<0||!Number.isFinite(paid)||paid<0||paid>total)throw new Error("पहिली भरलेली रक्कम 0 ते एकूण फीच्या मर्यादेत असावी.");
+  const alreadyPaid=editingOtherServiceId?servicePaidTotal(editingOtherServiceId):0;
+  if(!Number.isFinite(total)||total<0||!Number.isFinite(paid)||paid<0||(!editingOtherServiceId&&paid>total)||(editingOtherServiceId&&total<alreadyPaid))throw new Error("एकूण फी ही आधी जमा झालेल्या रकमेपेक्षा कमी असू शकत नाही आणि पहिली भरलेली रक्कम 0 ते एकूण फीच्या मर्यादेत असावी.");
   const payload={customer_name:$("serviceCustomer").value.trim(),phone:$("servicePhone").value.trim()||null,service_type:$("serviceType").value,total_fee:total,service_date:$("serviceDate").value,work_status:$("serviceStatus").value,notes:$("serviceNotes").value.trim()||null};
   let id=editingOtherServiceId;
   if(id){const {error}=await client.from("other_services").update(payload).eq("id",id);if(error)throw error;}
@@ -861,8 +862,35 @@ async function loadTrainersModule(){const [{data:p,error:pe},{data:s,error:se}]=
 $("refreshTrainersBtn").addEventListener("click",()=>loadTrainersModule().catch(e=>alert(e.message)));
 function reportDateFilter(rows,dateField){const mode=$("generalReportPeriod").value,now=new Date();now.setHours(0,0,0,0);let from=null;if(mode==="today")from=now;if(mode==="week"){from=new Date(now);from.setDate(from.getDate()-6);}if(mode==="month")from=new Date(now.getFullYear(),now.getMonth(),1);return rows.filter(x=>!from||new Date(String(x[dateField]||"").slice(0,10)+"T12:00:00")>=from);}
 let reportData={};
-async function loadGeneralReports(){const [s,p,e,t,a,l]=await Promise.all([client.from("students").select("id,full_name,phone,course_type,total_fee,status,admission_date"),client.from("payments").select("student_id,amount,payment_date,payment_method,note"),client.from("expenses").select("title,category,amount,expense_date"),client.from("training_sessions").select("student_id,session_date,status"),client.from("attendance").select("student_id,attendance_status,marked_at"),client.from("licence_applications").select("student_id,learning_status,permanent_status,test_date")]);for(const x of [s,p,e,t,a,l])if(x.error)throw x.error;reportData={students:s.data||[],payments:p.data||[],expenses:e.data||[],training:t.data||[],attendance:a.data||[],licence:l.data||[]};const income=reportData.payments.reduce((n,x)=>n+Number(x.amount||0),0),cost=reportData.expenses.reduce((n,x)=>n+Number(x.amount||0),0);$("generalReportSummary").innerHTML=[["Students",reportData.students.length],["Payments",reportData.payments.length],["Income",money(income)],["Expenses",money(cost)],["Net Balance",money(income-cost)],["Training Sessions",reportData.training.length],["Attendance Records",reportData.attendance.length],["Licence Records",reportData.licence.length]].map(x=>'<div class="student-item"><div class="student-meta">'+x[0]+'</div><strong>'+x[1]+'</strong></div>').join("");}
-function generalReportRows(){const d=reportData;return [...reportDateFilter(d.students,"admission_date").map(x=>({type:"STUDENT",name:x.full_name,category:x.course_type,date:x.admission_date,amount:x.total_fee,detail:x.phone||""})),...reportDateFilter(d.payments,"payment_date").map(x=>({type:"PAYMENT",name:x.student_id,category:x.payment_method,date:x.payment_date,amount:x.amount,detail:x.note||""})),...reportDateFilter(d.expenses,"expense_date").map(x=>({type:"EXPENSE",name:x.title,category:x.category,date:x.expense_date,amount:-Number(x.amount),detail:""})),...reportDateFilter(d.training,"session_date").map(x=>({type:"TRAINING",name:x.student_id,category:x.status,date:x.session_date,amount:"",detail:""})),...d.attendance.map(x=>({type:"ATTENDANCE",name:x.student_id,category:x.attendance_status,date:x.marked_at,amount:"",detail:""})),...reportDateFilter(d.licence,"test_date").map(x=>({type:"LICENCE",name:x.student_id,category:x.learning_status+"/"+x.permanent_status,date:x.test_date,amount:"",detail:""}))];}
+async function loadGeneralReports(){
+ const [s,p,e,t,a,l,sp,os]=await Promise.all([
+  client.from("students").select("id,full_name,phone,course_type,total_fee,status,admission_date"),
+  client.from("payments").select("student_id,amount,payment_date,payment_method,note"),
+  client.from("expenses").select("title,category,amount,expense_date"),
+  client.from("training_sessions").select("student_id,session_date,status"),
+  client.from("attendance").select("student_id,attendance_status,marked_at"),
+  client.from("licence_applications").select("student_id,learning_status,permanent_status,test_date"),
+  client.from("other_service_payments").select("service_id,amount,payment_date,payment_method,note"),
+  client.from("other_services").select("id,customer_name,service_type")
+ ]);
+ for(const x of [s,p,e,t,a,l,sp,os])if(x.error)throw x.error;
+ reportData={students:s.data||[],payments:p.data||[],expenses:e.data||[],training:t.data||[],attendance:a.data||[],licence:l.data||[],servicePayments:sp.data||[],services:os.data||[]};
+ const income=[...reportData.payments,...reportData.servicePayments].reduce((n,x)=>n+Number(x.amount||0),0),cost=reportData.expenses.reduce((n,x)=>n+Number(x.amount||0),0);
+ $("generalReportSummary").innerHTML=[["Students",reportData.students.length],["Payments",reportData.payments.length+reportData.servicePayments.length],["Income",money(income)],["Expenses",money(cost)],["Net Balance",money(income-cost)],["Training Sessions",reportData.training.length],["Attendance Records",reportData.attendance.length],["Licence Records",reportData.licence.length]].map(x=>'<div class="student-item"><div class="student-meta">'+x[0]+'</div><strong>'+x[1]+'</strong></div>').join("");
+}
+function generalReportRows(){
+ const d=reportData,names={};d.students.forEach(x=>names[x.id]=x.full_name);
+ const services={};d.services.forEach(x=>services[x.id]=x);
+ return [
+  ...reportDateFilter(d.students,"admission_date").map(x=>({type:"STUDENT",name:x.full_name,category:x.course_type,date:x.admission_date,amount:x.total_fee,detail:x.phone||""})),
+  ...reportDateFilter(d.payments,"payment_date").map(x=>({type:"PAYMENT",name:names[x.student_id]||"Student record unavailable",category:x.payment_method,date:x.payment_date,amount:x.amount,detail:x.note||""})),
+  ...reportDateFilter(d.servicePayments,"payment_date").map(x=>{const s=services[x.service_id]||{};return {type:"RTO / OTHER SERVICE",name:s.customer_name||"Service customer",category:s.service_type||"RTO Service",date:x.payment_date,amount:x.amount,detail:x.note||""};}),
+  ...reportDateFilter(d.expenses,"expense_date").map(x=>({type:"EXPENSE",name:x.title,category:x.category,date:x.expense_date,amount:-Number(x.amount),detail:""})),
+  ...reportDateFilter(d.training,"session_date").map(x=>({type:"TRAINING",name:names[x.student_id]||"Student record unavailable",category:x.status,date:x.session_date,amount:"",detail:""})),
+  ...reportDateFilter(d.attendance,"marked_at").map(x=>({type:"ATTENDANCE",name:names[x.student_id]||"Student record unavailable",category:x.attendance_status,date:String(x.marked_at||"").slice(0,10),amount:"",detail:""})),
+  ...reportDateFilter(d.licence,"test_date").map(x=>({type:"LICENCE",name:names[x.student_id]||"Student record unavailable",category:x.learning_status+"/"+x.permanent_status,date:x.test_date,amount:"",detail:""}))
+ ];
+}
 $("generalReportPeriod").addEventListener("change",()=>{if(reportData.students)loadGeneralReports().catch(e=>alert(e.message));});
 $("generalCsvBtn").addEventListener("click",()=>{const rows=generalReportRows(),esc=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const csv="\uFEFF"+[["DIPALI SCOOTY CLASSES - MANAGEMENT REPORT"],["Type","Name / Student ID","Category / Status","Date","Amount","Details"],...rows.map(x=>[x.type,x.name,x.category,x.date,x.amount,x.detail])].map(r=>r.map(esc).join(",")).join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="Dipali-Management-Report.csv";a.click();URL.revokeObjectURL(url);});
 $("generalPdfBtn").addEventListener("click",()=>{const rows=generalReportRows(),w=window.open("","_blank");if(!w){alert("Popup allow करा.");return;}const body=rows.map(x=>"<tr>"+[x.type,x.name,x.category,x.date,x.amount,x.detail].map(v=>"<td>"+escapeHTML(v)+"</td>").join("")+"</tr>").join("");w.document.write("<!doctype html><html><head><title>Management Report</title><style>body{font-family:Arial;padding:20px}table{border-collapse:collapse;width:100%;font-size:10px}td,th{border:1px solid #bbb;padding:6px}th{background:#e8f4ed}@page{size:A4 landscape}</style></head><body><h1>DIPALI SCOOTY CLASSES</h1><h2>Management Report</h2><table><tr><th>Type</th><th>Name / ID</th><th>Category / Status</th><th>Date</th><th>Amount</th><th>Details</th></tr>"+body+"</table><script>window.onload=()=>setTimeout(()=>window.print(),400);<\/script></body></html>");w.document.close();});

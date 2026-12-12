@@ -200,7 +200,6 @@ async function openPaymentsModule(){
  await loadPayments();
 }
 async function loadPayments(){
- $("feeSummary").textContent="Fee माहिती लोड होत आहे...";
  $("paymentHistory").innerHTML='<div class="empty">Payment History लोड होत आहे...</div>';
  const [{data:students,error:sErr},{data:payments,error:pErr},{data:profiles,error:prErr}]=await Promise.all([
   client.from("students").select("id,full_name,phone,total_fee,course_type,duration_days,duration_months").order("full_name"),

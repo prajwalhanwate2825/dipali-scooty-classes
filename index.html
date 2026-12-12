@@ -52,7 +52,8 @@ footer{text-align:center;color:#839088;font-size:12px;padding:22px}
 <p class="hint" id="accessNote">Dashboard modules पुढील टप्प्यांमध्ये database शी जोडले जातील.</p>
 <div class="module" id="studentsModule">
  <div class="module-head"><h3 id="studentsHeading">Students</h3><button type="button" class="secondary" id="addStudentBtn">+ नवीन Admission</button></div>
- <div id="studentFormWrap" style="display:none;margin-top:14px">\n  <h3 id="studentFormTitle">नवीन Admission</h3>
+ <div id="studentFormWrap" style="display:none;margin-top:14px">
+  <h3 id="studentFormTitle">नवीन Admission</h3>
   <form id="studentForm" class="card" style="padding:15px;box-shadow:none">
    <div class="form-grid">
     <div class="wide"><label for="studentName">विद्यार्थ्याचे पूर्ण नाव *</label><input id="studentName" required maxlength="100" placeholder="पूर्ण नाव"></div>
@@ -122,7 +123,8 @@ async function showApp(user){
  $("accessNote").textContent=role==="owner"?"Owner access सक्रिय आहे. Dashboard विभाग वेगळे केले आहेत; प्रत्यक्ष database नोंदी पुढील टप्प्यात जोडू.":role==="trainer"?"Trainer access सक्रिय आहे. फक्त Assigned Students साठीचे विभाग दाखवले आहेत; प्रत्यक्ष नोंदी पुढील टप्प्यात जोडू.":"Student access सक्रिय आहे.";
 }
 function escapeHTML(value){return String(value??"").replace(/[&<>"\x27]/g,ch=>ch==="&"?"&amp;":ch==="<"?"&lt;":ch===">"?"&gt;":ch==="\""?"&quot;":"&#39;");}
-let currentRole="student";\nlet editingStudentId=null;\nlet studentCache=[];
+let currentRole="student";
+let editingStudentId=null;\nlet studentCache=[];
 async function openStudentsModule(){
  if(currentRole!=="owner")return;
  $("studentsModule").style.display="block";

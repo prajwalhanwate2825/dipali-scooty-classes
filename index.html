@@ -142,7 +142,7 @@ async function loadTrainers(){
 async function loadStudents(){
  const list=$("studentsList");list.innerHTML='<div class="empty">माहिती लोड होत आहे...</div>';
  const [{data:students,error:sErr},{data:payments,error:pErr},{data:profiles,error:prErr}]=await Promise.all([
-  client.from("students").select("id,full_name,phone,address,admission_date,course_type,duration_months,duration_days,total_fee,assigned_trainer_user_id,status,training_end_date").order("created_at",{ascending:false}),
+  client.from("students").select("id,full_name,phone,address,admission_date,course_type,duration_months,duration_days,total_fee,assigned_trainer_user_id,status,training_end_date,notes").order("created_at",{ascending:false}),
   client.from("payments").select("student_id,amount"),
   client.from("profiles").select("user_id,full_name")
  ]);

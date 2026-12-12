@@ -766,8 +766,7 @@ function renderAttendanceCalendar(){
    if(!list.length)return '<td></td>';
    const badges=list.map(sess=>{
     const a=(records[sess.id]||[])[0];
-    if(a){const status=String(a.attendance_status||"").toLowerCase();const val=(status==="present"||status==="p")?"P":(status==="absent"||status==="a")?"A":"R";const cls=val==="P"?"p":val==="A"?"a":"pending";return '<span class="attendance-pill '+cls+'" title="'+escapeHTML(sess.session_date)+'">'+val+'</span>';}
-    return '<span class="attendance-actions"><button type="button" class="mark-p" data-session="'+sess.id+'" data-status="present" aria-label="Present">P</button><button type="button" class="mark-a" data-session="'+sess.id+'" data-status="absent" aria-label="Absent">A</button></span>';
+    const status=String(a?.attendance_status||"").toLowerCase();const val=(status==="present"||status==="p")?"P":(status==="absent"||status==="a")?"A":(a?"R":"");const cls=val==="P"?"p":val==="A"?"a":"pending";const current= a?'<span class="attendance-pill '+cls+'" title="'+escapeHTML(sess.session_date)+'">'+val+'</span>':"";return current+'<span class="attendance-actions"><button type="button" class="mark-p" data-session="'+sess.id+'" data-status="present" aria-label="Present">P</button><button type="button" class="mark-a" data-session="'+sess.id+'" data-status="absent" aria-label="Absent">A</button></span>';
    }).join("");
    return '<td>'+badges+'</td>';
   }).join("");

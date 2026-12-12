@@ -73,6 +73,23 @@ footer{text-align:center;color:#839088;font-size:12px;padding:22px}
  </div>
  <div id="studentsList"><div class="empty">Students माहिती लोड होत आहे...</div></div>
 </div>
+<div class="module" id="paymentsModule">
+ <div class="module-head"><h3>Fees & Payments</h3><button type="button" class="secondary" id="refreshPaymentsBtn">Refresh</button></div>
+ <div id="feeSummary" class="student-item" style="margin-top:12px">Fee माहिती लोड होत आहे...</div>
+ <h3 style="margin:18px 0 8px">नवीन Payment नोंदवा</h3>
+ <form id="paymentForm" class="card" style="padding:15px;box-shadow:none">
+  <label for="paymentStudent">विद्यार्थी निवडा *</label><select id="paymentStudent" required></select>
+  <div class="form-grid">
+   <div><label for="paymentAmount">Payment Amount (₹) *</label><input id="paymentAmount" type="number" min="1" step="1" required placeholder="उदा. 1000"></div>
+   <div><label for="paymentMethod">Payment Method *</label><select id="paymentMethod" required><option value="cash">Cash</option><option value="upi">UPI</option><option value="bank">Bank</option></select></div>
+   <div><label for="paymentDate">Payment Date *</label><input id="paymentDate" type="date" required></div>
+   <div class="wide"><label for="paymentNote">Note</label><input id="paymentNote" maxlength="300" placeholder="ऐच्छिक माहिती"></div>
+  </div>
+  <button type="submit" id="savePaymentBtn">Payment Save करा</button>
+ </form>
+ <h3 style="margin:20px 0 8px">Payment History</h3>
+ <div id="paymentHistory"><div class="empty">Payment History लोड होत आहे...</div></div>
+</div>
 <button class="logout" id="logoutBtn" type="button">Logout</button>
 </section>
 </main>
@@ -139,6 +156,59 @@ async function loadTrainers(){
  if(error)throw error;
  (data||[]).forEach(p=>{const option=document.createElement("option");option.value=p.user_id;option.textContent=p.full_name+(p.vehicle_types?.length?" — "+p.vehicle_types.map(v=>v==="2_wheeler"?"2W":v==="4_wheeler"?"4W":v).join("/"):"");select.appendChild(option);});
 }
+let paymentStudents=[];
+async function openPaymentsModule(){
+ if(currentRole!=="owner")return;
+ $("paymentsModule").style.display="block";
+ await loadPayments();
+}
+async function loadPayments(){
+ $("feeSummary").textContent="Fee माहिती लोड होत आहे...";
+ $("paymentHistory").innerHTML='<div class="empty">Payment History लोड होत आहे...</div>';
+ const [{data:students,error:sErr},{data:payments,error:pErr}]=await Promise.all([
+  client.from("students").select("id,full_name,total_fee").order("full_name"),
+  client.from("payments").select("id,student_id,amount,payment_method,payment_date,note,income_type,created_at").order("payment_date",{ascending:false}).order("created_at",{ascending:false})
+ ]);
+ if(sErr||pErr)throw (sErr||pErr);
+ paymentStudents=students||[];
+ const paidByStudent={};
+ (payments||[]).forEach(p=>paidByStudent[p.student_id]=(paidByStudent[p.student_id]||0)+Number(p.amount||0));
+ const totalFee=paymentStudents.reduce((n,s)=>n+Number(s.total_fee||0),0);
+ const totalPaid=Object.values(paidByStudent).reduce((n,v)=>n+v,0);
+ const totalBalance=paymentStudents.reduce((n,s)=>n+Math.max(0,Number(s.total_fee||0)-(paidByStudent[s.id]||0)),0);
+ $("feeSummary").innerHTML='<strong>एकूण Fee: ₹'+totalFee.toLocaleString("en-IN")+'</strong><div class="student-meta">एकूण जमा: ₹'+totalPaid.toLocaleString("en-IN")+'<br>एकूण बाकी: ₹'+totalBalance.toLocaleString("en-IN")+'</div>';
+ const select=$("paymentStudent");
+ select.innerHTML='<option value="">विद्यार्थी निवडा</option>';
+ paymentStudents.forEach(s=>{const paid=paidByStudent[s.id]||0,balance=Math.max(0,Number(s.total_fee||0)-paid);const o=document.createElement("option");o.value=s.id;o.textContent=s.full_name+" — बाकी ₹"+balance.toLocaleString("en-IN");o.dataset.balance=String(balance);select.appendChild(o);});
+ $("paymentDate").value=new Date().toISOString().slice(0,10);
+ if(!payments?.length){$("paymentHistory").innerHTML='<div class="empty">अजून Payment नोंद नाही.</div>';return;}
+ const names={};paymentStudents.forEach(s=>names[s.id]=s.full_name);
+ $("paymentHistory").innerHTML=payments.map(p=>'<div class="student-item"><strong>₹'+Number(p.amount||0).toLocaleString("en-IN")+' · '+escapeHTML(names[p.student_id]||"विद्यार्थी")+'</strong><div class="student-meta">Date: '+escapeHTML(p.payment_date||"-")+' · Method: '+escapeHTML((p.payment_method||"-").toUpperCase())+'<br>'+escapeHTML(p.note||"")+'</div></div>').join("");
+}
+$("paymentStudent").addEventListener("change",()=>{const opt=$("paymentStudent").selectedOptions[0];$("paymentAmount").max=opt?.dataset.balance||"";});
+$("refreshPaymentsBtn").addEventListener("click",async()=>{try{await loadPayments();}catch(err){alert("माहिती Refresh झाली नाही: "+err.message);}});
+$("paymentForm").addEventListener("submit",async e=>{
+ e.preventDefault();const btn=$("savePaymentBtn");btn.disabled=true;
+ const studentId=$("paymentStudent").value,amount=Number($("paymentAmount").value);
+ const student=paymentStudents.find(s=>s.id===studentId);
+ try{
+  if(!student)throw new Error("विद्यार्थी निवडा.");
+  const [{data:existing,error:pErr},{data:record,error:sErr}]=await Promise.all([
+   client.from("payments").select("amount").eq("student_id",studentId),
+   client.from("students").select("total_fee").eq("id",studentId).single()
+  ]);
+  if(pErr||sErr)throw(pErr||sErr);
+  const alreadyPaid=(existing||[]).reduce((n,p)=>n+Number(p.amount||0),0);
+  const balance=Math.max(0,Number(record.total_fee||0)-alreadyPaid);
+  if(amount<=0||amount>balance)throw new Error("Payment रक्कम 1 रुपये किंवा त्यापेक्षा जास्त आणि बाकी ₹"+balance.toLocaleString("en-IN")+" पेक्षा जास्त नसावी.");
+  const {error}=await client.from("payments").insert({student_id:studentId,amount,income_type:"course_fee",payment_method:$("paymentMethod").value,payment_date:$("paymentDate").value,note:$("paymentNote").value.trim()||null});
+  if(error)throw error;
+  $("paymentForm").reset();$("paymentDate").value=new Date().toISOString().slice(0,10);
+  await loadPayments();
+  alert("Payment यशस्वीरीत्या नोंदवले.");
+ }catch(err){alert("Payment Save झाले नाही: "+err.message);}
+ finally{btn.disabled=false;}
+});
 async function loadStudents(){
  const list=$("studentsList");list.innerHTML='<div class="empty">माहिती लोड होत आहे...</div>';
  const [{data:students,error:sErr},{data:payments,error:pErr},{data:profiles,error:prErr}]=await Promise.all([
@@ -153,7 +223,7 @@ async function loadStudents(){
  if(!students?.length){list.innerHTML='<div class="empty">अजून Student Admission नाही. “नवीन Admission” वर क्लिक करा.</div>';return;}
  list.innerHTML=students.map(s=>{const paid=paidByStudent[s.id]||0,balance=Math.max(0,Number(s.total_fee)-paid);return '<div class="student-item"><strong>'+escapeHTML(s.full_name)+'</strong><div class="student-meta">'+escapeHTML(s.course_type==="2_wheeler"?"2 Wheeler":"4 Wheeler")+' · '+escapeHTML(s.duration_days? (s.duration_days===15?'15 दिवस':s.duration_days===30?'1 महिना':s.duration_days===60?'2 महिने':s.duration_days===90?'3 महिने':s.duration_days===180?'6 महिने':s.duration_days===360?'12 महिने':s.duration_days+' दिवस') : (s.duration_months+' महिने'))+' · Admission: '+escapeHTML(s.admission_date||"-")+'<br>मोबाईल: '+escapeHTML(s.phone||"-")+'<br>Trainer: '+escapeHTML(names[s.assigned_trainer_user_id]||"Assign नाही")+'<br>Total Fee: ₹'+Number(s.total_fee).toLocaleString("en-IN")+' · Paid: ₹'+paid.toLocaleString("en-IN")+' · Balance: ₹'+balance.toLocaleString("en-IN")+'</div><div class="student-actions"><button type="button" class="secondary edit-student-btn" data-edit-id="'+s.id+'">Edit</button></div></div>';}).join("");
 }
-$("dashboardTiles").addEventListener("click",async e=>{const tile=e.target.closest(".tile");if(!tile)return;const title=tile.firstChild?.textContent?.trim();if(title==="Students"||title==="Admissions"){try{await openStudentsModule();}catch(err){alert("Students माहिती उघडता आली नाही: "+err.message);}}});
+$("dashboardTiles").addEventListener("click",async e=>{const tile=e.target.closest(".tile");if(!tile)return;const title=tile.firstChild?.textContent?.trim();if(title==="Students"||title==="Admissions"){try{$("paymentsModule").style.display="none";await openStudentsModule();}catch(err){alert("Students माहिती उघडता आली नाही: "+err.message);}}else if(title==="Fees & Payments"){try{$("studentsModule").style.display="none";await openPaymentsModule();}catch(err){alert("Fees & Payments उघडता आले नाही: "+err.message);}}});
 $("addStudentBtn").addEventListener("click",async()=>{try{editingStudentId=null;await loadTrainers();$("studentForm").reset();$("studentFormTitle").textContent="नवीन Admission";$("saveStudentBtn").textContent="Admission Save करा";$("paidAmount").readOnly=false;$("paidAmount").value="0";$("studentFormWrap").style.display="block";$("admissionDate").value=new Date().toISOString().slice(0,10);$("studentName").focus();}catch(err){alert("Trainer यादी मिळाली नाही: "+err.message);}});
 $("cancelStudentBtn").addEventListener("click",()=>{editingStudentId=null;$("studentFormWrap").style.display="none";$("studentForm").reset();$("paidAmount").readOnly=false;});
 $("studentsList").addEventListener("click",async e=>{const btn=e.target.closest(".edit-student-btn");if(!btn)return;const s=studentCache.find(x=>x.id===btn.dataset.editId);if(!s)return;try{await loadTrainers();editingStudentId=s.id;$("studentFormTitle").textContent="Admission Edit करा";$("saveStudentBtn").textContent="बदल Save करा";$("studentName").value=s.full_name||"";$("studentPhone").value=s.phone||"";$("studentAddress").value=s.address||"";$("courseType").value=s.course_type||"2_wheeler";$("duration").value=String(s.duration_days||((s.duration_months||1)*30));$("totalFee").value=s.total_fee??0;const payments=await client.from("payments").select("amount").eq("student_id",s.id);if(payments.error)throw payments.error;const paid=(payments.data||[]).reduce((n,p)=>n+Number(p.amount||0),0);$("paidAmount").value=paid;$("paidAmount").readOnly=true;$("admissionDate").value=s.admission_date||"";$("trainerSelect").value=s.assigned_trainer_user_id||"";$("studentNotes").value=s.notes||"";$("studentFormWrap").style.display="block";$("studentName").focus();}catch(err){alert("Admission माहिती उघडता आली नाही: "+err.message);}});

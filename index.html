@@ -124,7 +124,8 @@ async function showApp(user){
 }
 function escapeHTML(value){return String(value??"").replace(/[&<>"\x27]/g,ch=>ch==="&"?"&amp;":ch==="<"?"&lt;":ch===">"?"&gt;":ch==="\""?"&quot;":"&#39;");}
 let currentRole="student";
-let editingStudentId=null;\nlet studentCache=[];
+let editingStudentId=null;
+let studentCache=[];
 async function openStudentsModule(){
  if(currentRole!=="owner")return;
  $("studentsModule").style.display="block";
@@ -146,7 +147,8 @@ async function loadStudents(){
   client.from("profiles").select("user_id,full_name")
  ]);
  if(sErr||pErr||prErr){list.innerHTML='<div class="empty">माहिती मिळवताना अडचण आली: '+escapeHTML((sErr||pErr||prErr).message)+'</div>';return;}
- const paidByStudent={};(payments||[]).forEach(p=>paidByStudent[p.student_id]=(paidByStudent[p.student_id]||0)+Number(p.amount||0));\n studentCache=students||[];
+ const paidByStudent={};(payments||[]).forEach(p=>paidByStudent[p.student_id]=(paidByStudent[p.student_id]||0)+Number(p.amount||0));
+ studentCache=students||[];
  const names={};(profiles||[]).forEach(p=>names[p.user_id]=p.full_name);
  if(!students?.length){list.innerHTML='<div class="empty">अजून Student Admission नाही. “नवीन Admission” वर क्लिक करा.</div>';return;}
  list.innerHTML=students.map(s=>{const paid=paidByStudent[s.id]||0,balance=Math.max(0,Number(s.total_fee)-paid);return '<div class="student-item"><strong>'+escapeHTML(s.full_name)+'</strong><div class="student-meta">'+escapeHTML(s.course_type==="2_wheeler"?"2 Wheeler":"4 Wheeler")+' · '+escapeHTML(s.duration_days? (s.duration_days===15?'15 दिवस':s.duration_days===30?'1 महिना':s.duration_days===60?'2 महिने':s.duration_days===90?'3 महिने':s.duration_days===180?'6 महिने':s.duration_days===360?'12 महिने':s.duration_days+' दिवस') : (s.duration_months+' महिने'))+' · Admission: '+escapeHTML(s.admission_date||"-")+'<br>मोबाईल: '+escapeHTML(s.phone||"-")+'<br>Trainer: '+escapeHTML(names[s.assigned_trainer_user_id]||"Assign नाही")+'<br>Total Fee: ₹'+Number(s.total_fee).toLocaleString("en-IN")+' · Paid: ₹'+paid.toLocaleString("en-IN")+' · Balance: ₹'+balance.toLocaleString("en-IN")+'</div><div class="student-actions"><button type="button" class="secondary edit-student-btn" data-edit-id="'+s.id+'">Edit</button></div></div>';}).join("");

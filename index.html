@@ -118,6 +118,11 @@ footer{text-align:center;color:#839088;font-size:12px;padding:22px}
    <div><label for="financeFrom">From</label><input id="financeFrom" type="date"></div>
    <div><label for="financeTo">To</label><input id="financeTo" type="date"></div>
   </div>
+  <div class="form-grid">
+   <div><button type="button" class="secondary" id="downloadFinanceCsvBtn" style="width:100%">Download CSV Report</button></div>
+   <div><button type="button" class="secondary" id="printFinancePdfBtn" style="width:100%">Print / Save PDF</button></div>
+  </div>
+  <div class="hint">Android वर PDF साठी Print उघडल्यानंतर “Save as PDF” निवडा.</div>
  </div>
  <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px">
   <div class="student-item"><div class="student-meta">एकूण उत्पन्न</div><strong id="financeIncome">₹0</strong></div>
@@ -239,6 +244,45 @@ $("expenseForm").addEventListener("submit",async e=>{
   await loadFinance();alert("खर्चाची नोंद Save झाली.");
  }catch(err){alert("खर्च Save झाला नाही: "+err.message);}
  finally{btn.disabled=false;}
+});
+function financeReportRows(){
+ const r=financeRange();
+ const income=r.income.map(x=>({type:"INCOME",name:x.income_type||"Course Fee",category:"Income",date:x.payment_date||x.created_at||"",amount:Number(x.amount||0),method:(x.payment_method||"Cash").toUpperCase(),note:x.note||""}));
+ const expenses=r.expenses.map(x=>({type:"EXPENSE",name:x.title||"",category:x.category||"Other",date:x.expense_date||"",amount:Number(x.amount||0),method:"-",note:""}));
+ return [...income,...expenses].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+}
+function financePeriodLabel(){
+ const mode=$("financePeriod").value;
+ if(mode==="today")return "Today";
+ if(mode==="week")return "Last 7 Days";
+ if(mode==="month")return "This Month";
+ if(mode==="custom")return ($("financeFrom").value||"Start")+" to "+($("financeTo").value||"Today");
+ return "All Records";
+}
+$("downloadFinanceCsvBtn").addEventListener("click",()=>{
+ const rows=financeReportRows(),r=financeRange();
+ const income=r.income.reduce((n,x)=>n+Number(x.amount||0),0),expense=r.expenses.reduce((n,x)=>n+Number(x.amount||0),0);
+ const safe=v=>{let s=String(v??"");if(/^[=+@\\-\\s]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+ const data=[
+  ["DIPALI SCOOTY CLASSES"],["INCOME & EXPENSES STATEMENT"],
+  ["Report Period",financePeriodLabel()],["Generated On",new Date().toLocaleString("en-IN")],[],
+  ["FINANCIAL SUMMARY"],["Total Income (INR)",income],["Total Expenses (INR)",expense],["Net Balance (INR)",income-expense],["Total Records",rows.length],[],
+  ["TRANSACTION DETAILS"],["Type","Description","Category","Date","Amount (INR)","Method","Notes"]
+ ];
+ rows.forEach(x=>data.push([x.type,x.name,x.category,x.date,x.amount,x.method,x.note]));
+ data.push([],["TOTAL INCOME",income],["TOTAL EXPENSES",expense],["NET BALANCE",income-expense]);
+ const blob=new Blob(["\\uFEFF"+data.map(row=>row.map(safe).join(",")).join("\\r\\n")],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="Dipali-Scooty-Classes_Income-Expenses_"+new Date().toISOString().slice(0,10)+".csv";
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+$("printFinancePdfBtn").addEventListener("click",()=>{
+ const rows=financeReportRows(),r=financeRange();
+ const income=r.income.reduce((n,x)=>n+Number(x.amount||0),0),expense=r.expenses.reduce((n,x)=>n+Number(x.amount||0),0);
+ const tr=rows.map(x=>"<tr><td>"+escapeHTML(x.type)+"</td><td>"+escapeHTML(x.name)+"</td><td>"+escapeHTML(x.category)+"</td><td>"+escapeHTML(String(x.date).slice(0,10))+"</td><td class='num'>"+money(x.amount)+"</td><td>"+escapeHTML(x.method)+"</td><td>"+escapeHTML(x.note)+"</td></tr>").join("");
+ const w=window.open("","_blank");if(!w){alert("PDF साठी browser popup allow करा.");return;}
+ w.document.open();w.document.write("<!doctype html><html><head><meta charset='utf-8'><title>Income & Expenses Report</title><style>@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#17231f;font-size:10px}.head{border-bottom:3px solid #176b4b;padding-bottom:12px}h1{font-size:22px;color:#176b4b;margin:0}h2{font-size:14px;margin:6px 0}.muted{color:#66736c}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}.box{border:1px solid #d9e2dc;padding:12px;border-radius:6px}.box b{display:block;font-size:18px;margin-top:6px}table{width:100%;border-collapse:collapse;font-size:9px}th{background:#e8f4ed;text-align:left}th,td{border:1px solid #d9e2dc;padding:7px}.num{text-align:right}thead{display:table-header-group}tr{break-inside:avoid}.foot{margin-top:16px;color:#66736c}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><div class='head'><h1>DIPALI SCOOTY CLASSES</h1><h2>INCOME & EXPENSES STATEMENT</h2><div class='muted'>Report Period: "+escapeHTML(financePeriodLabel())+" | Generated: "+escapeHTML(new Date().toLocaleString("en-IN"))+"</div></div><div class='summary'><div class='box'>Total Income<b>"+money(income)+"</b></div><div class='box'>Total Expenses<b>"+money(expense)+"</b></div><div class='box'>Net Balance<b>"+money(income-expense)+"</b></div></div><h2>Transaction Details ("+rows.length+")</h2><table><thead><tr><th>Type</th><th>Description</th><th>Category</th><th>Date</th><th>Amount</th><th>Method</th><th>Notes</th></tr></thead><tbody>"+(tr||"<tr><td colspan='7'>No records found for selected period.</td></tr>")+"</tbody></table><div class='foot'>Generated from Dipali Scooty Classes financial records.</div><script>window.onload=function(){setTimeout(function(){window.print()},500)};<\\/script></body></html>");
+ w.document.close();
 });
 $("refreshFinanceBtn").addEventListener("click",async()=>{try{await loadFinance();}catch(err){alert("Refresh झाले नाही: "+err.message);}});
 ["financePeriod","financeFrom","financeTo"].forEach(id=>$(id).addEventListener("change",renderFinance));

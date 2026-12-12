@@ -405,7 +405,20 @@ $("notificationsBtn").addEventListener("click",async()=>{
  if(panel.style.display==="block"){try{await loadNotifications();}catch(err){alert("Notifications लोड झाल्या नाहीत: "+err.message);}}
 });
 $("refreshNotificationsBtn").addEventListener("click",()=>loadNotifications().catch(err=>alert("Refresh झाले नाही: "+err.message)));
-$("dashboardRefreshBtn").addEventListener("click",()=>loadNotifications().catch(err=>alert("Notifications Refresh झाल्या नाहीत: "+err.message)));
+$("dashboardRefreshBtn").addEventListener("click",async()=>{
+ const btn=$("dashboardRefreshBtn");
+ if(btn.disabled)return;
+ btn.disabled=true;btn.textContent="लोड होत आहे...";
+ try{
+  await loadNotifications();
+  btn.textContent="✓ Updated";
+ }catch(err){
+  btn.textContent="Refresh Failed";
+  alert("Notifications Refresh झाल्या नाहीत: "+err.message);
+ }finally{
+  setTimeout(()=>{btn.textContent="↻ Refresh";btn.disabled=false;},1200);
+ }
+});
 $("notificationList").addEventListener("click",async e=>{
  const item=e.target.closest("[data-notification-id]");if(!item)return;
  const id=item.dataset.notificationId;

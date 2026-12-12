@@ -59,7 +59,7 @@ footer{text-align:center;color:#839088;font-size:12px;padding:22px}
     <div><label for="studentPhone">मोबाईल नंबर</label><input id="studentPhone" inputmode="tel" maxlength="20" placeholder="मोबाईल नंबर"></div>
     <div><label for="studentAddress">पत्ता</label><input id="studentAddress" maxlength="250" placeholder="पत्ता"></div>
     <div><label for="courseType">Course *</label><select id="courseType" required><option value="2_wheeler">2 Wheeler</option><option value="4_wheeler">4 Wheeler</option></select></div>
-    <div><label for="duration">Duration (महिने) *</label><select id="duration" required><option value="1">1 महिना</option><option value="2">2 महिने</option><option value="3">3 महिने</option><option value="6">6 महिने</option><option value="12">12 महिने</option></select></div>
+    <div><label for="duration">Duration (महिने) *</label><select id="duration" required><option value="15">15 दिवस</option><option value="30">1 महिना</option><option value="60">2 महिने</option><option value="90">3 महिने</option><option value="180">6 महिने</option><option value="360">12 महिने</option></select></div>
     <div><label for="totalFee">एकूण Course Fee (₹) *</label><input id="totalFee" type="number" min="0" step="1" required placeholder="उदा. 5000"></div>
     <div><label for="paidAmount">आत्तापर्यंत भरलेली Fee (₹)</label><input id="paidAmount" type="number" min="0" step="1" value="0"></div>
     <div><label for="admissionDate">Admission Date *</label><input id="admissionDate" type="date" required></div>
@@ -139,7 +139,7 @@ async function loadTrainers(){
 async function loadStudents(){
  const list=$("studentsList");list.innerHTML='<div class="empty">माहिती लोड होत आहे...</div>';
  const [{data:students,error:sErr},{data:payments,error:pErr},{data:profiles,error:prErr}]=await Promise.all([
-  client.from("students").select("id,full_name,phone,address,admission_date,course_type,duration_months,total_fee,assigned_trainer_user_id,status").order("created_at",{ascending:false}),
+  client.from("students").select("id,full_name,phone,address,admission_date,course_type,duration_months,duration_days,total_fee,assigned_trainer_user_id,status,training_end_date").order("created_at",{ascending:false}),
   client.from("payments").select("student_id,amount"),
   client.from("profiles").select("user_id,full_name")
  ]);
@@ -147,7 +147,7 @@ async function loadStudents(){
  const paidByStudent={};(payments||[]).forEach(p=>paidByStudent[p.student_id]=(paidByStudent[p.student_id]||0)+Number(p.amount||0));
  const names={};(profiles||[]).forEach(p=>names[p.user_id]=p.full_name);
  if(!students?.length){list.innerHTML='<div class="empty">अजून Student Admission नाही. “नवीन Admission” वर क्लिक करा.</div>';return;}
- list.innerHTML=students.map(s=>{const paid=paidByStudent[s.id]||0,balance=Math.max(0,Number(s.total_fee)-paid);return '<div class="student-item"><strong>'+escapeHTML(s.full_name)+'</strong><div class="student-meta">'+escapeHTML(s.course_type==="2_wheeler"?"2 Wheeler":"4 Wheeler")+' · '+escapeHTML(s.duration_months)+' महिने · Admission: '+escapeHTML(s.admission_date||"-")+'<br>मोबाईल: '+escapeHTML(s.phone||"-")+'<br>Trainer: '+escapeHTML(names[s.assigned_trainer_user_id]||"Assign नाही")+'<br>Total Fee: ₹'+Number(s.total_fee).toLocaleString("en-IN")+' · Paid: ₹'+paid.toLocaleString("en-IN")+' · Balance: ₹'+balance.toLocaleString("en-IN")+'</div></div>';}).join("");
+ list.innerHTML=students.map(s=>{const paid=paidByStudent[s.id]||0,balance=Math.max(0,Number(s.total_fee)-paid);return '<div class="student-item"><strong>'+escapeHTML(s.full_name)+'</strong><div class="student-meta">'+escapeHTML(s.course_type==="2_wheeler"?"2 Wheeler":"4 Wheeler")+' · '+escapeHTML(s.duration_days? (s.duration_days===15?'15 दिवस':s.duration_days===30?'1 महिना':s.duration_days+' दिवस') : (s.duration_months+' महिने'))+' · Admission: '+escapeHTML(s.admission_date||"-")+'<br>मोबाईल: '+escapeHTML(s.phone||"-")+'<br>Trainer: '+escapeHTML(names[s.assigned_trainer_user_id]||"Assign नाही")+'<br>Total Fee: ₹'+Number(s.total_fee).toLocaleString("en-IN")+' · Paid: ₹'+paid.toLocaleString("en-IN")+' · Balance: ₹'+balance.toLocaleString("en-IN")+'</div></div>';}).join("");
 }
 $("dashboardTiles").addEventListener("click",async e=>{const tile=e.target.closest(".tile");if(!tile)return;const title=tile.firstChild?.textContent?.trim();if(title==="Students"||title==="Admissions"){try{await openStudentsModule();}catch(err){alert("Students माहिती उघडता आली नाही: "+err.message);}}});
 $("addStudentBtn").addEventListener("click",async()=>{try{await loadTrainers();$("studentFormWrap").style.display="block";$("admissionDate").value=new Date().toISOString().slice(0,10);$("studentName").focus();}catch(err){alert("Trainer यादी मिळाली नाही: "+err.message);}});
@@ -156,7 +156,7 @@ $("studentForm").addEventListener("submit",async e=>{
  e.preventDefault();const btn=$("saveStudentBtn");btn.disabled=true;
  const total=Number($("totalFee").value),paid=Number($("paidAmount").value);
  if(paid<0||total<0||paid>total){alert("Paid Amount हा 0 पेक्षा कमी किंवा Total Fee पेक्षा जास्त असू शकत नाही.");btn.disabled=false;return;}
- const student={full_name:$("studentName").value.trim(),phone:$("studentPhone").value.trim()||null,address:$("studentAddress").value.trim()||null,admission_date:$("admissionDate").value,course_type:$("courseType").value,duration_months:Number($("duration").value),total_fee:total,assigned_trainer_user_id:$("trainerSelect").value||null,training_start_date:$("admissionDate").value,notes:$("studentNotes").value.trim()||null};
+ const durationDays=Number($("duration").value);const startDate=new Date($("admissionDate").value+"T00:00:00Z");startDate.setUTCDate(startDate.getUTCDate()+durationDays-1);const endDate=startDate.toISOString().slice(0,10);const student={full_name:$("studentName").value.trim(),phone:$("studentPhone").value.trim()||null,address:$("studentAddress").value.trim()||null,admission_date:$("admissionDate").value,course_type:$("courseType").value,duration_months:Math.max(1,Math.round(durationDays/30)),duration_days:durationDays,total_fee:total,assigned_trainer_user_id:$("trainerSelect").value||null,training_start_date:$("admissionDate").value,training_end_date:endDate,notes:$("studentNotes").value.trim()||null};
  try{
   const {data,error}=await client.from("students").insert(student).select("id").single();if(error)throw error;
   if(paid>0){const {error:payError}=await client.from("payments").insert({student_id:data.id,amount:paid,income_type:"course_fee",payment_method:"cash",payment_date:$("admissionDate").value,note:"Admission वेळी भरलेली रक्कम"});if(payError)throw new Error("Student Admission save झाले; पण पहिली Payment नोंद झाली नाही. Owner कडून Payments मध्ये तपासा. "+payError.message);}

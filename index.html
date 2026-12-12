@@ -56,7 +56,7 @@ footer{text-align:center;color:#839088;font-size:12px;padding:22px}
 </section>
 <section class="card" id="app">
 <div class="welcome" id="welcome"></div><div class="role" id="role"></div>
-<div class="notification-bar"><button type="button" class="notification-btn" id="notificationsBtn">🔔 Notifications <span id="notificationCount">0</span></button></div><div class="notification-panel" id="notificationPanel"><div class="module-head"><strong>Notifications</strong><button type="button" class="secondary" id="refreshNotificationsBtn">Refresh</button></div><div id="notificationList"><div class="empty">Notifications लोड होत आहेत...</div></div></div>
+<div class="notification-bar"><button type="button" class="notification-btn" id="dashboardRefreshBtn">↻ Refresh</button><button type="button" class="notification-btn" id="notificationsBtn">🔔 Notifications <span id="notificationCount">0</span></button></div><div class="notification-panel" id="notificationPanel"><div class="module-head"><strong>Notifications</strong><button type="button" class="secondary" id="refreshNotificationsBtn">Refresh</button></div><div id="notificationList"><div class="empty">Notifications लोड होत आहेत...</div></div></div>
 <h2 id="dashboardTitle" style="margin:22px 0 4px">Dashboard</h2><p class="hint" id="dashboardSubtitle"></p><div class="tiles" id="dashboardTiles"></div>
 <p class="hint" id="accessNote">Dashboard modules पुढील टप्प्यांमध्ये database शी जोडले जातील.</p>
 <div class="module" id="studentsModule">
@@ -405,6 +405,7 @@ $("notificationsBtn").addEventListener("click",async()=>{
  if(panel.style.display==="block"){try{await loadNotifications();}catch(err){alert("Notifications लोड झाल्या नाहीत: "+err.message);}}
 });
 $("refreshNotificationsBtn").addEventListener("click",()=>loadNotifications().catch(err=>alert("Refresh झाले नाही: "+err.message)));
+$("dashboardRefreshBtn").addEventListener("click",()=>loadNotifications().catch(err=>alert("Notifications Refresh झाल्या नाहीत: "+err.message)));
 $("notificationList").addEventListener("click",async e=>{
  const item=e.target.closest("[data-notification-id]");if(!item)return;
  const id=item.dataset.notificationId;

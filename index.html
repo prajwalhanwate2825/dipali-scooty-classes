@@ -210,8 +210,7 @@ footer{text-align:center;color:#839088;font-size:12px;padding:22px}
   <div id="servicePaymentHistory"></div>
  </div>
 </div>
-
-<div class="module" id="trainersModule">
+\n<div class="module" id="trainersModule">
  <div class="module-head"><h3>TRAINER MANAGEMENT</h3><button type="button" class="secondary" id="refreshTrainersBtn">Refresh</button></div>
  <p class="hint">येथे आधीपासून तयार असलेले Owner आणि Trainer profiles दिसतील. नवीन Auth Login तयार करण्यासाठी सुरक्षित Admin प्रक्रिया आवश्यक आहे.</p><div id="trainersList"></div>
 </div>
@@ -353,8 +352,7 @@ $("downloadFinanceCsvBtn").addEventListener("click",()=>{
  ];
  rows.forEach(x=>data.push([x.type,x.name,x.category,x.date,x.amount,x.method,x.note]));
  data.push([],["TOTAL INCOME",income],["TOTAL EXPENSES",expense],["NET BALANCE",income-expense]);
- const blob=new Blob(["\\uFEFF"+data.map(row=>row.map(safe).join(",")).join("\\r\
-")],{type:"text/csv;charset=utf-8"});
+ const blob=new Blob(["\\uFEFF"+data.map(row=>row.map(safe).join(",")).join("\\r\\n")],{type:"text/csv;charset=utf-8"});
  const url=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=url;a.download="Dipali-Scooty-Classes_Income-Expenses_"+new Date().toISOString().slice(0,10)+".csv";
  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -524,8 +522,7 @@ $("downloadPaymentReportBtn").addEventListener("click",()=>{
   data.push(["DSC-"+String(p.id).replace(/-/g,"").slice(0,8).toUpperCase(),s.full_name||"",s.phone||"",s.course_type==="2_wheeler"?"2 Wheeler":s.course_type==="4_wheeler"?"4 Wheeler":s.course_type||"",durationLabel(s),Number(s.total_fee||0),Number(p.amount||0),paidBy[p.student_id]||0,Math.max(0,Number(s.total_fee||0)-(paidBy[p.student_id]||0)),p.payment_date||"",String(p.payment_method||"Cash").toUpperCase(),paymentProfiles[p.received_by]||"Owner / Staff",p.note||""]);
  });
  data.push([],["REPORT TOTAL","","","","","",selectedTotal,"","","","","",""]);
- const csv="\uFEFF"+data.map(row=>row.map(csvSafe).join(",")).join("\r
-");
+ const csv="\uFEFF"+data.map(row=>row.map(csvSafe).join(",")).join("\r\n");
  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
  const url=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=url;a.download="Dipali-Scooty-Classes_Payment-Report_"+new Date().toISOString().slice(0,10)+".csv";
@@ -676,13 +673,11 @@ let reportData={};
 async function loadGeneralReports(){const [s,p,e,t,a,l]=await Promise.all([client.from("students").select("id,full_name,phone,course_type,total_fee,status,admission_date"),client.from("payments").select("student_id,amount,payment_date,payment_method,note"),client.from("expenses").select("title,category,amount,expense_date"),client.from("training_sessions").select("student_id,session_date,status"),client.from("attendance").select("student_id,attendance_status,marked_at"),client.from("licence_applications").select("student_id,learning_status,permanent_status,test_date")]);for(const x of [s,p,e,t,a,l])if(x.error)throw x.error;reportData={students:s.data||[],payments:p.data||[],expenses:e.data||[],training:t.data||[],attendance:a.data||[],licence:l.data||[]};const income=reportData.payments.reduce((n,x)=>n+Number(x.amount||0),0),cost=reportData.expenses.reduce((n,x)=>n+Number(x.amount||0),0);$("generalReportSummary").innerHTML=[["Students",reportData.students.length],["Payments",reportData.payments.length],["Income",money(income)],["Expenses",money(cost)],["Net Balance",money(income-cost)],["Training Sessions",reportData.training.length],["Attendance Records",reportData.attendance.length],["Licence Records",reportData.licence.length]].map(x=>'<div class="student-item"><div class="student-meta">'+x[0]+'</div><strong>'+x[1]+'</strong></div>').join("");}
 function generalReportRows(){const d=reportData;return [...reportDateFilter(d.students,"admission_date").map(x=>({type:"STUDENT",name:x.full_name,category:x.course_type,date:x.admission_date,amount:x.total_fee,detail:x.phone||""})),...reportDateFilter(d.payments,"payment_date").map(x=>({type:"PAYMENT",name:x.student_id,category:x.payment_method,date:x.payment_date,amount:x.amount,detail:x.note||""})),...reportDateFilter(d.expenses,"expense_date").map(x=>({type:"EXPENSE",name:x.title,category:x.category,date:x.expense_date,amount:-Number(x.amount),detail:""})),...reportDateFilter(d.training,"session_date").map(x=>({type:"TRAINING",name:x.student_id,category:x.status,date:x.session_date,amount:"",detail:""})),...d.attendance.map(x=>({type:"ATTENDANCE",name:x.student_id,category:x.attendance_status,date:x.marked_at,amount:"",detail:""})),...reportDateFilter(d.licence,"test_date").map(x=>({type:"LICENCE",name:x.student_id,category:x.learning_status+"/"+x.permanent_status,date:x.test_date,amount:"",detail:""}))];}
 $("generalReportPeriod").addEventListener("change",()=>{if(reportData.students)loadGeneralReports().catch(e=>alert(e.message));});
-$("generalCsvBtn").addEventListener("click",()=>{const rows=generalReportRows(),esc=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const csv="\uFEFF"+[["DIPALI SCOOTY CLASSES - MANAGEMENT REPORT"],["Type","Name / Student ID","Category / Status","Date","Amount","Details"],...rows.map(x=>[x.type,x.name,x.category,x.date,x.amount,x.detail])].map(r=>r.map(esc).join(",")).join("\r
-");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="Dipali-Management-Report.csv";a.click();URL.revokeObjectURL(url);});
+$("generalCsvBtn").addEventListener("click",()=>{const rows=generalReportRows(),esc=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const csv="\uFEFF"+[["DIPALI SCOOTY CLASSES - MANAGEMENT REPORT"],["Type","Name / Student ID","Category / Status","Date","Amount","Details"],...rows.map(x=>[x.type,x.name,x.category,x.date,x.amount,x.detail])].map(r=>r.map(esc).join(",")).join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="Dipali-Management-Report.csv";a.click();URL.revokeObjectURL(url);});
 $("generalPdfBtn").addEventListener("click",()=>{const rows=generalReportRows(),w=window.open("","_blank");if(!w){alert("Popup allow करा.");return;}const body=rows.map(x=>"<tr>"+[x.type,x.name,x.category,x.date,x.amount,x.detail].map(v=>"<td>"+escapeHTML(v)+"</td>").join("")+"</tr>").join("");w.document.write("<!doctype html><html><head><title>Management Report</title><style>body{font-family:Arial;padding:20px}table{border-collapse:collapse;width:100%;font-size:10px}td,th{border:1px solid #bbb;padding:6px}th{background:#e8f4ed}@page{size:A4 landscape}</style></head><body><h1>DIPALI SCOOTY CLASSES</h1><h2>Management Report</h2><table><tr><th>Type</th><th>Name / ID</th><th>Category / Status</th><th>Date</th><th>Amount</th><th>Details</th></tr>"+body+"</table><script>window.onload=()=>setTimeout(()=>window.print(),400);<\/script></body></html>");w.document.close();});
 
 $("logoutBtn").addEventListener("click",async()=>{await client.auth.signOut();$("app").style.display="none";$("loginCard").style.display="block";$("authForm").reset();$("message").className="";});
 client.auth.getSession().then(({data})=>{if(data.session)showApp(data.session.user).catch(err=>message(err.message,"error"));});
 </script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("PWA service worker:",err)));}</script>
-</body>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("PWA service worker:",err)));}</script>\n</body>
 </html>

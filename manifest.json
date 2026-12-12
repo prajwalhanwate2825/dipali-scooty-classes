@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "Dipali Scooty Classes",
+  "short_name": "Dipali Classes",
+  "description": "Driving School Management",
+  "lang": "mr-IN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f3f6f4",
+  "theme_color": "#10251f",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

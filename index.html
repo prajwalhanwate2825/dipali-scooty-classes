@@ -342,7 +342,7 @@ async function showApp(user){
  $("dashboardSubtitle").textContent=role==="owner"?"पूर्ण शाळेचे व्यवस्थापन आणि आर्थिक नियंत्रण.":role==="trainer"?"फक्त Assigned Students आणि Training कामकाज.":"तुमच्या कोर्सची माहिती.";
  $("dashboardTiles").innerHTML=tiles.map(([title,desc])=>'<div class="tile">'+title+'<small>'+desc+'</small></div>').join("");
  loadNotifications().catch(err=>console.warn("Notifications:",err.message));
- $("accessNote").textContent=role==="owner"?"Owner access सक्रिय आहे. Dashboard विभाग वेगळे केले आहेत; प्रत्यक्ष database नोंदी पुढील टप्प्यात जोडू.":role==="trainer"?"Trainer access सक्रिय आहे. फक्त Assigned Students साठीचे विभाग दाखवले आहेत; प्रत्यक्ष नोंदी पुढील टप्प्यात जोडू.":"Student access सक्रिय आहे.";
+ $("accessNote").textContent=role==="owner"?"Owner access सक्रिय आहे. शाळेचे व्यवस्थापन आणि अहवाल येथे उपलब्ध आहेत.":role==="trainer"?"Trainer access सक्रिय आहे. तुमच्या कामासाठी उपलब्ध विभाग येथे दिसतील.":"Student access सक्रिय आहे.";
 }
 
 let financePayments=[],financeExpenses=[];

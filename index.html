@@ -713,11 +713,12 @@ $("saveMonthlyScheduleBtn").addEventListener("click",async()=>{
  const btn=$("saveMonthlyScheduleBtn");if(btn.disabled)return;
  try{
   const month=$("scheduleMonth").value;if(!month)throw new Error("आधी महिना निवडा.");
-  const rows=[...$("monthlyScheduleRows").querySelectorAll(".monthly-schedule-row")];
-  if(!rows.length)throw new Error("किमान एक Training जोडा.");
+  const allRows=[...$("monthlyScheduleRows").querySelectorAll(".monthly-schedule-row")];
+  const rows=allRows.filter(r=>r.querySelector(".schedule-student").value||r.querySelector(".schedule-trainer").value||r.querySelector(".schedule-date").value||r.querySelector(".schedule-start").value||r.querySelector(".schedule-end").value||r.querySelector(".schedule-notes").value.trim());
+  if(!rows.length)throw new Error("किमान एका ओळीत विद्यार्थी, Trainer आणि तारीख भरा.");
   const entries=rows.map((r)=>{
    const studentId=r.querySelector(".schedule-student").value,trainerId=r.querySelector(".schedule-trainer").value,date=r.querySelector(".schedule-date").value;
-   if(!studentId||!trainerId||!date)throw new Error("प्रत्येक ओळीत विद्यार्थी, Trainer आणि तारीख भरा.");
+   if(!studentId||!trainerId||!date)throw new Error("अर्धवट भरलेली ओळ आहे. विद्यार्थी, Trainer आणि तारीख पूर्ण भरा किंवा ती ओळ काढा.");
    if(date.slice(0,7)!==month)throw new Error("सर्व Training तारखा निवडलेल्या महिन्यातीलच असाव्यात.");
    const student=monthlyStudents.find(x=>x.id===studentId);
    return {student_id:studentId,trainer_user_id:trainerId,session_date:date,start_time:r.querySelector(".schedule-start").value||null,end_time:r.querySelector(".schedule-end").value||null,vehicle_type:student?.course_type||"2_wheeler",progress_notes:r.querySelector(".schedule-notes").value.trim()||null};

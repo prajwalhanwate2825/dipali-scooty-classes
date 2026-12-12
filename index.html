@@ -180,6 +180,12 @@ let paymentRecords=[];
 let paymentProfiles={};
 function money(v){return "₹"+Number(v||0).toLocaleString("en-IN");}
 function durationLabel(s){const d=Number(s.duration_days||0);if(d===15)return "15 Days";if(d===30)return "1 Month";if(d===60)return "2 Months";if(d===90)return "3 Months";if(d===180)return "6 Months";if(d===360)return "12 Months";return d?d+" Days":(s.duration_months||"-")+" Months";}
+function getPaymentStudent(payment){
+ const id=String(payment?.student_id||"").toLowerCase();
+ return paymentStudents.find(s=>String(s.id||"").toLowerCase()===id)
+  ||studentCache.find(s=>String(s.id||"").toLowerCase()===id)
+  ||{};
+}
 function filteredPaymentRecords(){
  const q=$("paymentSearch").value.trim().toLowerCase(),mode=$("paymentDateFilter").value;
  const today=new Date();today.setHours(0,0,0,0);
@@ -225,12 +231,14 @@ function renderPaymentHistory(){
  const rows=filteredPaymentRecords();
  if(!rows.length){$("paymentHistory").innerHTML='<div class="empty">या शोधासाठी Payment नोंद सापडली नाही.</div>';return;}
  const paidByStudent={};paymentRecords.forEach(p=>paidByStudent[p.student_id]=(paidByStudent[p.student_id]||0)+Number(p.amount||0));
- const studentMap={};paymentStudents.forEach(s=>studentMap[s.id]=s);
  $("paymentHistory").innerHTML=rows.map(p=>{
-  const s=studentMap[p.student_id]||{},paid=paidByStudent[p.student_id]||0,balance=Math.max(0,Number(s.total_fee||0)-paid);
-  const status=balance===0?"PAID":"PARTIAL",receipt="DSC-"+String(p.id).replace(/-/g,"").slice(0,8).toUpperCase();
+  const s=getPaymentStudent(p),paid=paidByStudent[p.student_id]||0,balance=Math.max(0,Number(s.total_fee||0)-paid);
+  const studentName=s.full_name||p.student_name||p.full_name||"विद्यार्थ्याची माहिती उपलब्ध नाही";
+  const status=balance===0?"PAID":paid>0?"PARTIAL":"PENDING";
+  const receipt="DSC-"+String(p.id).replace(/-/g,"").slice(0,8).toUpperCase();
   const method=(p.payment_method||"cash").toUpperCase(),receiver=paymentProfiles[p.received_by]||"Owner / Staff";
-  return '<div class="student-item"><div class="module-head"><strong>'+escapeHTML(s.full_name||"विद्यार्थी")+'</strong><span class="role">'+status+'</span></div><div class="student-meta">'+escapeHTML(p.payment_date||"-")+' · '+escapeHTML(p.note||"Course Fee")+'<br>'+escapeHTML(method)+' Payment · Receipt: '+receipt+'<br>मोबाईल: '+escapeHTML(s.phone||"-")+' · Course: '+escapeHTML((s.course_type==="2_wheeler"?"2 Wheeler":"4 Wheeler")+" / "+durationLabel(s))+'<br>Total Fee: '+money(s.total_fee)+' · एकूण जमा: '+money(paid)+' · बाकी: '+money(balance)+'<br>Received By: '+escapeHTML(receiver)+'</div><div style="font-size:21px;font-weight:700;margin-top:9px">'+money(p.amount)+'</div><div class="student-actions"><button type="button" class="secondary view-receipt-btn" data-payment-id="'+escapeHTML(p.id)+'">View Receipt</button><button type="button" class="secondary print-receipt-btn" data-payment-id="'+escapeHTML(p.id)+'">Print Receipt</button></div></div>';
+  const missing=!s.id;
+  return '<div class="student-item"><div class="module-head"><strong>'+escapeHTML(studentName)+'</strong><span class="role">'+status+'</span></div><div class="student-meta">'+(missing?'<span style="color:#a12b22;font-weight:700">विद्यार्थ्याची नोंद जुळली नाही · Student ID: '+escapeHTML(p.student_id||"-")+'</span><br>':'')+escapeHTML(p.payment_date||"-")+' · '+escapeHTML(p.note||"Course Fee")+'<br>'+escapeHTML(method)+' Payment · Receipt: '+receipt+'<br>मोबाईल: '+escapeHTML(s.phone||"-")+' · Course: '+escapeHTML((s.course_type==="2_wheeler"?"2 Wheeler":s.course_type==="4_wheeler"?"4 Wheeler":s.course_type||"-")+" / "+durationLabel(s))+'<br>Total Fee: '+money(s.total_fee)+' · एकूण जमा: '+money(paid)+' · बाकी: '+money(balance)+'<br>Received By: '+escapeHTML(receiver)+'</div><div style="font-size:21px;font-weight:700;margin-top:9px">'+money(p.amount)+'</div><div class="student-actions"><button type="button" class="secondary view-receipt-btn" data-payment-id="'+escapeHTML(p.id)+'">View Receipt</button><button type="button" class="secondary print-receipt-btn" data-payment-id="'+escapeHTML(p.id)+'">Print Receipt</button></div></div>';
  }).join("");
 }
 function receiptHTML(p){

@@ -27,7 +27,7 @@ button:disabled{opacity:.6;cursor:wait}.hint{font-size:12px;color:var(--muted);l
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
 .tile{border:1px solid var(--line);border-radius:12px;padding:15px;background:#fbfdfb;font-weight:700}.tile small{display:block;color:var(--muted);font-weight:400;margin-top:5px}
 .logout{background:#263b33;margin-top:22px}
-.module{display:none;margin-top:18px}.module-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.module-head h3{margin:0}.secondary{background:#e8f4ed;color:var(--green);width:auto;margin:0;padding:10px 14px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.form-grid .wide{grid-column:1/-1}.module input,.module select{width:100%;padding:12px;border:1px solid #d8e2dc;border-radius:10px;font-size:15px;background:white}.module label{margin-top:12px}.student-item{border:1px solid var(--line);border-radius:12px;padding:13px;margin-top:10px;background:#fbfdfb}.student-item strong{display:block;font-size:16px}.student-actions{display:flex;gap:8px;margin-top:10px}.student-actions button{width:auto;margin:0;padding:8px 12px;font-size:13px}.student-meta{font-size:13px;color:var(--muted);margin-top:5px;line-height:1.5}.tile{cursor:pointer}.tile:active{transform:scale(.99)}.empty{padding:16px;text-align:center;color:var(--muted);background:#f7faf8;border-radius:10px;margin-top:12px}
+.module{display:none;margin-top:18px}.module-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.module-head h3{margin:0}.secondary{background:#e8f4ed;color:var(--green);width:auto;margin:0;padding:10px 14px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.form-grid .wide{grid-column:1/-1}.module input,.module select{width:100%;padding:12px;border:1px solid #d8e2dc;border-radius:10px;font-size:15px;background:white}.module label{margin-top:12px}.student-item{border:1px solid var(--line);border-radius:12px;padding:13px;margin-top:10px;background:#fbfdfb}.student-item strong{display:block;font-size:16px}.student-actions{display:flex;gap:8px;margin-top:10px}.student-actions button{width:auto;margin:0;padding:8px 12px;font-size:13px}.student-meta{font-size:13px;color:var(--muted);margin-top:5px;line-height:1.5}.student-item .role{white-space:nowrap}.module-head .role{margin:0}.tile{cursor:pointer}.tile:active{transform:scale(.99)}.empty{padding:16px;text-align:center;color:var(--muted);background:#f7faf8;border-radius:10px;margin-top:12px}
 @media(max-width:480px){.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}.module-head{align-items:flex-start}}
 footer{text-align:center;color:#839088;font-size:12px;padding:22px}
 @media(max-width:480px){h1{font-size:24px}.card{padding:18px}.tiles{grid-template-columns:1fr 1fr}}
@@ -74,21 +74,39 @@ footer{text-align:center;color:#839088;font-size:12px;padding:22px}
  <div id="studentsList"><div class="empty">Students माहिती लोड होत आहे...</div></div>
 </div>
 <div class="module" id="paymentsModule">
- <div class="module-head"><h3>Fees & Payments</h3><button type="button" class="secondary" id="refreshPaymentsBtn">Refresh</button></div>
- <div id="feeSummary" class="student-item" style="margin-top:12px">Fee माहिती लोड होत आहे...</div>
- <h3 style="margin:18px 0 8px">नवीन Payment नोंदवा</h3>
- <form id="paymentForm" class="card" style="padding:15px;box-shadow:none">
-  <label for="paymentStudent">विद्यार्थी निवडा *</label><select id="paymentStudent" required></select>
+ <div class="module-head"><h3>PAYMENT HISTORY</h3><button type="button" class="secondary" id="refreshPaymentsBtn">Refresh</button></div>
+ <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px">
+  <div class="student-item"><div class="student-meta">एकूण जमा फी</div><strong id="metricPaid">₹0</strong></div>
+  <div class="student-item"><div class="student-meta">बाकी फी</div><strong id="metricBalance">₹0</strong></div>
+  <div class="student-item"><div class="student-meta">आजची जमा</div><strong id="metricToday">₹0</strong></div>
+  <div class="student-item"><div class="student-meta">एकूण व्यवहार</div><strong id="metricCount">0</strong></div>
+ </div>
+ <div class="module-head" style="margin-top:20px"><h3>Payment Records</h3><button type="button" class="secondary" id="showPaymentFormBtn">+ Add Payment</button></div>
+ <div id="paymentFilters" class="card" style="padding:14px;margin-top:12px;box-shadow:none">
+  <label for="paymentSearch">Search Student</label><input id="paymentSearch" placeholder="विद्यार्थ्याचे नाव किंवा मोबाईल">
   <div class="form-grid">
-   <div><label for="paymentAmount">Payment Amount (₹) *</label><input id="paymentAmount" type="number" min="1" step="1" required placeholder="उदा. 1000"></div>
-   <div><label for="paymentMethod">Payment Method *</label><select id="paymentMethod" required><option value="cash">Cash</option><option value="upi">UPI</option><option value="bank">Bank</option></select></div>
-   <div><label for="paymentDate">Payment Date *</label><input id="paymentDate" type="date" required></div>
-   <div class="wide"><label for="paymentNote">Note</label><input id="paymentNote" maxlength="300" placeholder="ऐच्छिक माहिती"></div>
+   <div><label for="paymentDateFilter">Date Filter</label><select id="paymentDateFilter"><option value="all">सर्व व्यवहार</option><option value="today">आज</option><option value="week">या आठवड्यात</option><option value="month">या महिन्यात</option><option value="custom">Custom Date</option></select></div>
+   <div><label for="paymentFrom">From</label><input id="paymentFrom" type="date"></div>
+   <div><label for="paymentTo">To</label><input id="paymentTo" type="date"></div>
+   <div style="display:flex;align-items:end"><button type="button" class="secondary" id="downloadPaymentReportBtn" style="width:100%">Download Report (CSV)</button></div>
   </div>
-  <button type="submit" id="savePaymentBtn">Payment Save करा</button>
- </form>
- <h3 style="margin:20px 0 8px">Payment History</h3>
+ </div>
  <div id="paymentHistory"><div class="empty">Payment History लोड होत आहे...</div></div>
+ <div id="paymentFormWrap" style="display:none;margin-top:18px">
+  <h3>नवीन Payment नोंदवा</h3>
+  <form id="paymentForm" class="card" style="padding:15px;box-shadow:none">
+   <label for="paymentStudent">विद्यार्थी निवडा *</label><select id="paymentStudent" required></select>
+   <div id="selectedStudentBalance" class="hint">विद्यार्थी निवडल्यानंतर बाकी फी दिसेल.</div>
+   <div class="form-grid">
+    <div><label for="paymentAmount">Payment Amount (₹) *</label><input id="paymentAmount" type="number" min="1" step="1" required placeholder="उदा. 1000"></div>
+    <div><label for="paymentMethod">Payment Method *</label><select id="paymentMethod" required><option value="cash">Cash</option><option value="upi">UPI</option><option value="bank">Bank</option></select></div>
+    <div><label for="paymentDate">Payment Date *</label><input id="paymentDate" type="date" required></div>
+    <div class="wide"><label for="paymentNote">Notes</label><input id="paymentNote" maxlength="300" placeholder="उदा. Course Fee / Admission Fee"></div>
+   </div>
+   <button type="submit" id="savePaymentBtn">Payment Save करा</button>
+   <button type="button" class="logout" id="cancelPaymentBtn" style="margin-top:8px">Cancel</button>
+  </form>
+ </div>
 </div>
 <button class="logout" id="logoutBtn" type="button">Logout</button>
 </section>
@@ -157,6 +175,25 @@ async function loadTrainers(){
  (data||[]).forEach(p=>{const option=document.createElement("option");option.value=p.user_id;option.textContent=p.full_name+(p.vehicle_types?.length?" — "+p.vehicle_types.map(v=>v==="2_wheeler"?"2W":v==="4_wheeler"?"4W":v).join("/"):"");select.appendChild(option);});
 }
 let paymentStudents=[];
+let paymentRecords=[];
+let paymentProfiles={};
+function money(v){return "₹"+Number(v||0).toLocaleString("en-IN");}
+function durationLabel(s){const d=Number(s.duration_days||0);if(d===15)return "15 Days";if(d===30)return "1 Month";if(d===60)return "2 Months";if(d===90)return "3 Months";if(d===180)return "6 Months";if(d===360)return "12 Months";return d?d+" Days":(s.duration_months||"-")+" Months";}
+function filteredPaymentRecords(){
+ const q=$("paymentSearch").value.trim().toLowerCase(),mode=$("paymentDateFilter").value;
+ const today=new Date();today.setHours(0,0,0,0);
+ let from=null,to=null;
+ if(mode==="today"){from=new Date(today);to=new Date(today);}
+ if(mode==="week"){from=new Date(today);from.setDate(from.getDate()-6);to=new Date(today);}
+ if(mode==="month"){from=new Date(today.getFullYear(),today.getMonth(),1);to=new Date(today);}
+ if(mode==="custom"){from=$("paymentFrom").value?new Date($("paymentFrom").value+"T00:00:00"):null;to=$("paymentTo").value?new Date($("paymentTo").value+"T23:59:59"):null;}
+ return paymentRecords.filter(p=>{
+  const s=paymentStudents.find(x=>x.id===p.student_id)||{};
+  const searchText=((s.full_name||"")+" "+(s.phone||"")).toLowerCase();
+  const dt=new Date((p.payment_date||p.created_at||"").slice(0,10)+"T12:00:00");
+  return (!q||searchText.includes(q))&&(!from||dt>=from)&&(!to||dt<=to);
+ });
+}
 async function openPaymentsModule(){
  if(currentRole!=="owner")return;
  $("paymentsModule").style.display="block";
@@ -165,47 +202,81 @@ async function openPaymentsModule(){
 async function loadPayments(){
  $("feeSummary").textContent="Fee माहिती लोड होत आहे...";
  $("paymentHistory").innerHTML='<div class="empty">Payment History लोड होत आहे...</div>';
- const [{data:students,error:sErr},{data:payments,error:pErr}]=await Promise.all([
-  client.from("students").select("id,full_name,total_fee").order("full_name"),
-  client.from("payments").select("id,student_id,amount,payment_method,payment_date,note,income_type,created_at").order("payment_date",{ascending:false}).order("created_at",{ascending:false})
+ const [{data:students,error:sErr},{data:payments,error:pErr},{data:profiles,error:prErr}]=await Promise.all([
+  client.from("students").select("id,full_name,phone,total_fee,course_type,duration_days,duration_months").order("full_name"),
+  client.from("payments").select("id,student_id,amount,payment_method,payment_date,note,income_type,received_by,created_at").order("payment_date",{ascending:false}).order("created_at",{ascending:false}),
+  client.from("profiles").select("user_id,full_name")
  ]);
- if(sErr||pErr)throw (sErr||pErr);
- paymentStudents=students||[];
- const paidByStudent={};
- (payments||[]).forEach(p=>paidByStudent[p.student_id]=(paidByStudent[p.student_id]||0)+Number(p.amount||0));
- const totalFee=paymentStudents.reduce((n,s)=>n+Number(s.total_fee||0),0);
+ if(sErr||pErr||prErr)throw(sErr||pErr||prErr);
+ paymentStudents=students||[];paymentRecords=payments||[];paymentProfiles={};
+ (profiles||[]).forEach(p=>paymentProfiles[p.user_id]=p.full_name);
+ const paidByStudent={};paymentRecords.forEach(p=>paidByStudent[p.student_id]=(paidByStudent[p.student_id]||0)+Number(p.amount||0));
  const totalPaid=Object.values(paidByStudent).reduce((n,v)=>n+v,0);
  const totalBalance=paymentStudents.reduce((n,s)=>n+Math.max(0,Number(s.total_fee||0)-(paidByStudent[s.id]||0)),0);
- $("feeSummary").innerHTML='<strong>एकूण Fee: ₹'+totalFee.toLocaleString("en-IN")+'</strong><div class="student-meta">एकूण जमा: ₹'+totalPaid.toLocaleString("en-IN")+'<br>एकूण बाकी: ₹'+totalBalance.toLocaleString("en-IN")+'</div>';
- const select=$("paymentStudent");
- select.innerHTML='<option value="">विद्यार्थी निवडा</option>';
- paymentStudents.forEach(s=>{const paid=paidByStudent[s.id]||0,balance=Math.max(0,Number(s.total_fee||0)-paid);const o=document.createElement("option");o.value=s.id;o.textContent=s.full_name+" — बाकी ₹"+balance.toLocaleString("en-IN");o.dataset.balance=String(balance);select.appendChild(o);});
- $("paymentDate").value=new Date().toISOString().slice(0,10);
- if(!payments?.length){$("paymentHistory").innerHTML='<div class="empty">अजून Payment नोंद नाही.</div>';return;}
- const names={};paymentStudents.forEach(s=>names[s.id]=s.full_name);
- $("paymentHistory").innerHTML=payments.map(p=>'<div class="student-item"><strong>₹'+Number(p.amount||0).toLocaleString("en-IN")+' · '+escapeHTML(names[p.student_id]||"विद्यार्थी")+'</strong><div class="student-meta">Date: '+escapeHTML(p.payment_date||"-")+' · Method: '+escapeHTML((p.payment_method||"-").toUpperCase())+'<br>'+escapeHTML(p.note||"")+'</div></div>').join("");
+ const todayStr=new Date().toISOString().slice(0,10);
+ const todayPaid=paymentRecords.filter(p=>p.payment_date===todayStr).reduce((n,p)=>n+Number(p.amount||0),0);
+ $("metricPaid").textContent=money(totalPaid);$("metricBalance").textContent=money(totalBalance);$("metricToday").textContent=money(todayPaid);$("metricCount").textContent=String(paymentRecords.length);
+ const select=$("paymentStudent");select.innerHTML='<option value="">विद्यार्थी निवडा</option>';
+ paymentStudents.forEach(s=>{const paid=paidByStudent[s.id]||0,balance=Math.max(0,Number(s.total_fee||0)-paid);const o=document.createElement("option");o.value=s.id;o.textContent=s.full_name+" — बाकी "+money(balance);o.dataset.balance=String(balance);o.dataset.paid=String(paid);select.appendChild(o);});
+ $("paymentDate").value=todayStr;
+ renderPaymentHistory();
 }
-$("paymentStudent").addEventListener("change",()=>{const opt=$("paymentStudent").selectedOptions[0];$("paymentAmount").max=opt?.dataset.balance||"";});
+function renderPaymentHistory(){
+ const rows=filteredPaymentRecords();
+ if(!rows.length){$("paymentHistory").innerHTML='<div class="empty">या शोधासाठी Payment नोंद सापडली नाही.</div>';return;}
+ const paidByStudent={};paymentRecords.forEach(p=>paidByStudent[p.student_id]=(paidByStudent[p.student_id]||0)+Number(p.amount||0));
+ const studentMap={};paymentStudents.forEach(s=>studentMap[s.id]=s);
+ $("paymentHistory").innerHTML=rows.map(p=>{
+  const s=studentMap[p.student_id]||{},paid=paidByStudent[p.student_id]||0,balance=Math.max(0,Number(s.total_fee||0)-paid);
+  const status=balance===0?"PAID":"PARTIAL",receipt="DSC-"+String(p.id).replace(/-/g,"").slice(0,8).toUpperCase();
+  const method=(p.payment_method||"cash").toUpperCase(),receiver=paymentProfiles[p.received_by]||"Owner / Staff";
+  return '<div class="student-item"><div class="module-head"><strong>'+escapeHTML(s.full_name||"विद्यार्थी")+'</strong><span class="role">'+status+'</span></div><div class="student-meta">'+escapeHTML(p.payment_date||"-")+' · '+escapeHTML(p.note||"Course Fee")+'<br>'+escapeHTML(method)+' Payment · Receipt: '+receipt+'<br>मोबाईल: '+escapeHTML(s.phone||"-")+' · Course: '+escapeHTML((s.course_type==="2_wheeler"?"2 Wheeler":"4 Wheeler")+" / "+durationLabel(s))+'<br>Total Fee: '+money(s.total_fee)+' · एकूण जमा: '+money(paid)+' · बाकी: '+money(balance)+'<br>Received By: '+escapeHTML(receiver)+'</div><div style="font-size:21px;font-weight:700;margin-top:9px">'+money(p.amount)+'</div><div class="student-actions"><button type="button" class="secondary view-receipt-btn" data-payment-id="'+escapeHTML(p.id)+'">View Receipt</button><button type="button" class="secondary print-receipt-btn" data-payment-id="'+escapeHTML(p.id)+'">Print Receipt</button></div></div>';
+ }).join("");
+}
+function receiptHTML(p){
+ const s=paymentStudents.find(x=>x.id===p.student_id)||{};
+ const allPaid=paymentRecords.filter(x=>x.student_id===p.student_id).reduce((n,x)=>n+Number(x.amount||0),0);
+ const balance=Math.max(0,Number(s.total_fee||0)-allPaid);
+ const receipt="DSC-"+String(p.id).replace(/-/g,"").slice(0,8).toUpperCase();
+ return '<!doctype html><html><head><meta charset="utf-8"><title>'+receipt+'</title><style>body{font-family:Arial,sans-serif;padding:28px;color:#17231f}.paper{max-width:620px;margin:auto;border:1px solid #ccd8d0;padding:26px;border-radius:12px}h1{margin:0;color:#176b4b;font-size:23px}.muted{color:#66736c}.row{display:flex;justify-content:space-between;border-bottom:1px solid #e1e9e4;padding:10px 0;gap:12px}.amount{font-size:28px;font-weight:bold;margin:20px 0}@media print{button{display:none}}</style></head><body><div class="paper"><h1>DIPALI SCOOTY CLASSES</h1><p class="muted">FEE PAYMENT RECEIPT</p><div class="row"><b>Receipt No.</b><span>'+receipt+'</span></div><div class="row"><b>Student</b><span>'+escapeHTML(s.full_name||"-")+'</span></div><div class="row"><b>Mobile</b><span>'+escapeHTML(s.phone||"-")+'</span></div><div class="row"><b>Course</b><span>'+escapeHTML((s.course_type==="2_wheeler"?"2 Wheeler":"4 Wheeler")+" · "+durationLabel(s))+'</span></div><div class="row"><b>Total Fees</b><span>'+money(s.total_fee)+'</span></div><div class="row"><b>Paid before / total paid</b><span>'+money(allPaid)+'</span></div><div class="row"><b>Remaining</b><span>'+money(balance)+'</span></div><div class="row"><b>Payment Date</b><span>'+escapeHTML(p.payment_date||"-")+'</span></div><div class="row"><b>Payment Mode</b><span>'+escapeHTML((p.payment_method||"-").toUpperCase())+'</span></div><div class="row"><b>Received By</b><span>'+escapeHTML(paymentProfiles[p.received_by]||"Owner / Staff")+'</span></div><div class="amount">'+money(p.amount)+'</div><p>Note: '+escapeHTML(p.note||"-")+'</p><p class="muted">Thank you.</p><button onclick="window.print()">Print Receipt</button></div></body></html>';
+}
+function openReceipt(paymentId,printNow){
+ const p=paymentRecords.find(x=>x.id===paymentId);if(!p)return;
+ const w=window.open("","_blank","width=760,height=800");
+ if(!w){alert("Receipt उघडण्यासाठी browser popup allow करा.");return;}
+ w.document.open();w.document.write(receiptHTML(p));w.document.close();if(printNow)w.onload=()=>w.print();
+}
+$("paymentStudent").addEventListener("change",()=>{const opt=$("paymentStudent").selectedOptions[0],balance=Number(opt?.dataset.balance||0);$("paymentAmount").max=String(balance);$("selectedStudentBalance").textContent=opt?.value?"एकूण फी: "+money(Number(paymentStudents.find(s=>s.id===opt.value)?.total_fee||0))+" · आधी जमा: "+money(opt.dataset.paid)+" · बाकी: "+money(balance):"विद्यार्थी निवडल्यानंतर बाकी फी दिसेल.";});
 $("refreshPaymentsBtn").addEventListener("click",async()=>{try{await loadPayments();}catch(err){alert("माहिती Refresh झाली नाही: "+err.message);}});
+$("showPaymentFormBtn").addEventListener("click",()=>{$("paymentFormWrap").style.display="block";$("paymentStudent").focus();});
+$("cancelPaymentBtn").addEventListener("click",()=>{$("paymentForm").reset();$("paymentFormWrap").style.display="none";});
+$("paymentSearch").addEventListener("input",renderPaymentHistory);
+["paymentDateFilter","paymentFrom","paymentTo"].forEach(id=>$(id).addEventListener("change",renderPaymentHistory));
+$("paymentHistory").addEventListener("click",e=>{const view=e.target.closest(".view-receipt-btn"),print=e.target.closest(".print-receipt-btn");if(view)openReceipt(view.dataset.paymentId,false);if(print)openReceipt(print.dataset.paymentId,true);});
+$("downloadPaymentReportBtn").addEventListener("click",()=>{
+ const rows=filteredPaymentRecords(),studentMap={};paymentStudents.forEach(s=>studentMap[s.id]=s);
+ const data=[["Receipt No","Student Name","Mobile","Course","Total Fees","Payment Amount","Total Paid","Remaining","Payment Date","Payment Mode","Received By","Notes"]];
+ const paidBy={};paymentRecords.forEach(p=>paidBy[p.student_id]=(paidBy[p.student_id]||0)+Number(p.amount||0));
+ rows.forEach(p=>{const s=studentMap[p.student_id]||{};data.push(["DSC-"+String(p.id).replace(/-/g,"").slice(0,8).toUpperCase(),s.full_name||"",s.phone||"",s.course_type||"",s.total_fee||0,p.amount||0,paidBy[p.student_id]||0,Math.max(0,Number(s.total_fee||0)-(paidBy[p.student_id]||0)),p.payment_date||"",p.payment_method||"",paymentProfiles[p.received_by]||"",p.note||""]);});
+ const csv="\uFEFF"+data.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+ const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"})),a=document.createElement("a");a.href=url;a.download="Dipali-Scooty-Payment-Report.csv";a.click();URL.revokeObjectURL(url);
+});
 $("paymentForm").addEventListener("submit",async e=>{
  e.preventDefault();const btn=$("savePaymentBtn");btn.disabled=true;
  const studentId=$("paymentStudent").value,amount=Number($("paymentAmount").value);
- const student=paymentStudents.find(s=>s.id===studentId);
  try{
-  if(!student)throw new Error("विद्यार्थी निवडा.");
-  const [{data:existing,error:pErr},{data:record,error:sErr}]=await Promise.all([
+  const student=paymentStudents.find(s=>s.id===studentId);if(!student)throw new Error("विद्यार्थी निवडा.");
+  const [{data:existing,error:pErr},{data:record,error:sErr},{data:userData}]=await Promise.all([
    client.from("payments").select("amount").eq("student_id",studentId),
-   client.from("students").select("total_fee").eq("id",studentId).single()
+   client.from("students").select("total_fee").eq("id",studentId).single(),
+   client.auth.getUser()
   ]);
   if(pErr||sErr)throw(pErr||sErr);
-  const alreadyPaid=(existing||[]).reduce((n,p)=>n+Number(p.amount||0),0);
-  const balance=Math.max(0,Number(record.total_fee||0)-alreadyPaid);
-  if(amount<=0||amount>balance)throw new Error("Payment रक्कम 1 रुपये किंवा त्यापेक्षा जास्त आणि बाकी ₹"+balance.toLocaleString("en-IN")+" पेक्षा जास्त नसावी.");
-  const {error}=await client.from("payments").insert({student_id:studentId,amount,income_type:"course_fee",payment_method:$("paymentMethod").value,payment_date:$("paymentDate").value,note:$("paymentNote").value.trim()||null});
+  const alreadyPaid=(existing||[]).reduce((n,p)=>n+Number(p.amount||0),0),balance=Math.max(0,Number(record.total_fee||0)-alreadyPaid);
+  if(amount<=0||amount>balance)throw new Error("Payment रक्कम 1 रुपये किंवा त्यापेक्षा जास्त आणि बाकी "+money(balance)+" पेक्षा जास्त नसावी.");
+  const {error}=await client.from("payments").insert({student_id:studentId,amount,income_type:"course_fee",payment_method:$("paymentMethod").value,payment_date:$("paymentDate").value,note:$("paymentNote").value.trim()||null,received_by:userData?.user?.id||null});
   if(error)throw error;
-  $("paymentForm").reset();$("paymentDate").value=new Date().toISOString().slice(0,10);
-  await loadPayments();
-  alert("Payment यशस्वीरीत्या नोंदवले.");
+  $("paymentForm").reset();$("paymentFormWrap").style.display="none";await loadPayments();alert("Payment यशस्वीरीत्या नोंदवले. जुनी Payment History सुरक्षित आहे.");
  }catch(err){alert("Payment Save झाले नाही: "+err.message);}
  finally{btn.disabled=false;}
 });

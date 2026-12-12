@@ -163,6 +163,15 @@ footer{text-align:center;color:#839088;font-size:12px;padding:22px}
   <div class="form-grid"><div><label>Trainer *</label><select id="trainingTrainer" required></select></div><div><label>Vehicle *</label><select id="trainingVehicle"><option value="2_wheeler">2 Wheeler</option><option value="4_wheeler">4 Wheeler</option></select></div><div><label>तारीख *</label><input id="trainingDate" type="date" required></div><div><label>Start Time</label><input id="trainingStart" type="time"></div><div><label>End Time</label><input id="trainingEnd" type="time"></div><div class="wide"><label>Training Notes</label><input id="trainingNotes" maxlength="500"></div></div>
   <button type="submit">Session Save करा</button>
  </form>
+ 
+ <div class="card" style="padding:15px;box-shadow:none;margin-top:16px">
+  <h4>मासिक Training Schedule</h4>
+  <p class="hint">एका वेळी एक महिना निवडा आणि त्या महिन्यातील सर्व विद्यार्थ्यांचे Training वेळापत्रक एकत्र Save करा.</p>
+  <label for="scheduleMonth">महिना निवडा</label><input id="scheduleMonth" type="month" required>
+  <div id="monthlyScheduleRows"></div>
+  <div class="student-actions" style="margin-top:10px"><button type="button" class="secondary" id="addScheduleRowBtn">+ Training जोडा</button><button type="button" id="saveMonthlyScheduleBtn">महिन्याचे Schedule Save करा</button></div>
+  <p class="hint">प्रत्येक ओळीत विद्यार्थी, Trainer, तारीख आणि वेळ भरा. तारीख निवडलेल्या महिन्यातीलच असावी.</p>
+ </div>
  <div id="trainingList"></div>
 </div>
 <div class="module" id="attendanceModule">
@@ -622,6 +631,37 @@ $("studentForm").addEventListener("submit",async e=>{
 const moduleIds=["studentsModule","paymentsModule","financeModule","trainingModule","attendanceModule","licenceModule","servicesModule","trainersModule","reportsModule"];
 function hideModules(){moduleIds.forEach(id=>{const el=$(id);if(el)el.style.display="none";});}
 function fillStudentSelect(id,students){const el=$(id);el.innerHTML='<option value="">विद्यार्थी निवडा</option>';(students||[]).forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.full_name+" · "+(s.phone||"");el.appendChild(o);});}
+let monthlyStudents=[],monthlyTrainers=[];
+function addMonthlyScheduleRow(){
+ const wrap=$("monthlyScheduleRows"),n=wrap.children.length+1;
+ const studentOpts='<option value="">विद्यार्थी निवडा</option>'+monthlyStudents.map(x=>'<option value="'+x.id+'">'+escapeHTML(x.full_name)+' · '+escapeHTML(x.phone||"")+'</option>').join("");
+ const trainerOpts='<option value="">Trainer निवडा</option>'+monthlyTrainers.map(x=>'<option value="'+x.user_id+'">'+escapeHTML(x.full_name)+'</option>').join("");
+ const row=document.createElement("div");row.className="card monthly-schedule-row";row.style.cssText="padding:12px;margin-top:10px;box-shadow:none;border:1px solid #e1e9e3";
+ row.innerHTML='<div class="module-head"><strong>Training '+n+'</strong><button type="button" class="secondary remove-schedule-row">काढा</button></div><div class="form-grid"><div class="wide"><label>विद्यार्थी *</label><select class="schedule-student" required>'+studentOpts+'</select></div><div><label>Trainer *</label><select class="schedule-trainer" required>'+trainerOpts+'</select></div><div><label>तारीख *</label><input class="schedule-date" type="date" required></div><div><label>Start Time</label><input class="schedule-start" type="time"></div><div><label>End Time</label><input class="schedule-end" type="time"></div><div class="wide"><label>Notes</label><input class="schedule-notes" maxlength="500"></div></div>';
+ wrap.appendChild(row);
+}
+$("addScheduleRowBtn").addEventListener("click",addMonthlyScheduleRow);
+$("monthlyScheduleRows").addEventListener("click",e=>{const b=e.target.closest(".remove-schedule-row");if(b)b.closest(".monthly-schedule-row").remove();});
+$("saveMonthlyScheduleBtn").addEventListener("click",async()=>{
+ const btn=$("saveMonthlyScheduleBtn");if(btn.disabled)return;
+ try{
+  const month=$("scheduleMonth").value;if(!month)throw new Error("आधी महिना निवडा.");
+  const rows=[...$("monthlyScheduleRows").querySelectorAll(".monthly-schedule-row")];
+  if(!rows.length)throw new Error("किमान एक Training जोडा.");
+  const entries=rows.map((r)=>{
+   const studentId=r.querySelector(".schedule-student").value,trainerId=r.querySelector(".schedule-trainer").value,date=r.querySelector(".schedule-date").value;
+   if(!studentId||!trainerId||!date)throw new Error("प्रत्येक ओळीत विद्यार्थी, Trainer आणि तारीख भरा.");
+   if(date.slice(0,7)!==month)throw new Error("सर्व Training तारखा निवडलेल्या महिन्यातीलच असाव्यात.");
+   const student=monthlyStudents.find(x=>x.id===studentId);
+   return {student_id:studentId,trainer_user_id:trainerId,session_date:date,start_time:r.querySelector(".schedule-start").value||null,end_time:r.querySelector(".schedule-end").value||null,vehicle_type:student?.course_type||"2_wheeler",progress_notes:r.querySelector(".schedule-notes").value.trim()||null};
+  });
+  btn.disabled=true;
+  const {error}=await client.from("training_sessions").insert(entries);if(error)throw error;
+  $("monthlyScheduleRows").innerHTML="";addMonthlyScheduleRow();await loadTraining();
+  alert(month+" महिन्याचे "+entries.length+" Training Sessions Save झाले.");
+ }catch(err){alert("Monthly Schedule Save झाले नाही: "+err.message);}
+ finally{btn.disabled=false;}
+});
 async function loadTraining(){
  const [{data:ss,error:se},{data:pp,error:pe},{data:profiles,error:pr}]=await Promise.all([
   client.from("students").select("id,full_name,phone,course_type,assigned_trainer_user_id").order("full_name"),
@@ -630,6 +670,9 @@ async function loadTraining(){
  ]);
  if(se||pe||pr)throw(se||pe||pr);
  const students=ss||[],names={};(students).forEach(s=>names[s.id]=s.full_name);
+ monthlyStudents=students;monthlyTrainers=(profiles||[]).filter(p=>p.role==="trainer"||p.role==="owner");
+ if(!$("scheduleMonth").value)$("scheduleMonth").value=new Date().toISOString().slice(0,7);
+ if(!$("monthlyScheduleRows").children.length)addMonthlyScheduleRow();
  const trainerNames={};(profiles||[]).forEach(p=>trainerNames[p.user_id]=p.full_name);
  fillStudentSelect("trainingStudent",students);
  const tr=$("trainingTrainer");tr.innerHTML='<option value="">Trainer निवडा</option>';

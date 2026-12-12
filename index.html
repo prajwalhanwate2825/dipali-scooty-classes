@@ -37,7 +37,7 @@ button:disabled{opacity:.6;cursor:wait}.hint{font-size:12px;color:var(--muted);l
 @media(max-width:480px){.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}.module-head{align-items:flex-start}}
 footer{text-align:center;color:#839088;font-size:12px;padding:22px}
 @media(max-width:480px){h1{font-size:24px}.card{padding:18px}.tiles{grid-template-columns:1fr 1fr}}
-\n.attendance-scroll{overflow-x:auto;margin-top:12px;border:1px solid var(--line);border-radius:14px;background:#fff}.attendance-grid{border-collapse:separate;border-spacing:0;min-width:max-content;width:100%;font-size:12px}.attendance-grid th,.attendance-grid td{padding:7px 5px;text-align:center;border-right:1px solid #edf1ee;border-bottom:1px solid #edf1ee;min-width:34px}.attendance-grid thead th{position:sticky;top:0;background:#f1f7f3;color:#52645a;font-weight:800}.attendance-grid th:first-child,.attendance-grid td:first-child{position:sticky;left:0;z-index:2;background:#fbfdfb;text-align:left;min-width:128px;max-width:150px}.attendance-grid thead th:first-child{z-index:3;background:#eaf3ed}.attendance-grid td:first-child{font-weight:700;color:#20392e;white-space:normal}.attendance-pill{display:inline-flex;align-items:center;justify-content:center;min-width:25px;height:25px;border-radius:8px;font-size:12px;font-weight:900;margin:1px}.attendance-pill.p{background:#dcf7e6;color:#08783a}.attendance-pill.a{background:#ffe1e1;color:#c62828}.attendance-pill.pending{background:#eef1ef;color:#78847d}.attendance-actions{display:flex;justify-content:center;gap:3px}.attendance-actions button{width:auto;margin:0;padding:4px 7px;border-radius:7px;font-size:11px;min-width:25px}.attendance-actions .mark-p{background:#e0f6e8;color:#08783a}.attendance-actions .mark-a{background:#ffe5e5;color:#c62828}.attendance-day{display:block;font-size:10px;font-weight:500;color:#819087}\n</style>
+\n#attendanceModule,#attendanceList,.attendance-calendar-card{width:100%;max-width:100%;min-width:0;box-sizing:border-box}#attendanceList{overflow:hidden}.attendance-calendar-card{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 5px 18px rgba(20,50,35,.06)}.attendance-calendar-caption{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 10px;color:#20392e;font-size:13px;font-weight:800}.attendance-calendar-caption span{color:#718078;font-size:11px;font-weight:600}.attendance-scroll{display:block;width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;border:1px solid #e6ede8;border-radius:11px;background:#fff;box-sizing:border-box}.attendance-grid{border-collapse:separate;border-spacing:0;table-layout:fixed;width:max-content;min-width:100%;font-size:11px}.attendance-grid th,.attendance-grid td{box-sizing:border-box;width:36px;min-width:36px;max-width:36px;height:42px;padding:5px 2px;text-align:center;border-right:1px solid #edf1ee;border-bottom:1px solid #edf1ee;white-space:nowrap}.attendance-grid thead th{position:sticky;top:0;background:#f1f7f3;color:#52645a;font-weight:800;z-index:1}.attendance-grid .attendance-name-head,.attendance-grid .attendance-student-name{position:sticky;left:0;z-index:2;width:112px;min-width:112px;max-width:112px;text-align:left;padding:7px 8px;white-space:normal;overflow-wrap:anywhere;background:#fbfdfb}.attendance-grid .attendance-name-head{z-index:3;background:#eaf3ed}.attendance-grid .attendance-student-name{font-weight:750;color:#20392e}.attendance-pill{display:inline-flex;align-items:center;justify-content:center;width:25px;min-width:25px;height:25px;border-radius:8px;font-size:11px;font-weight:900;margin:0}.attendance-pill.p{background:#dcf7e6;color:#08783a}.attendance-pill.a{background:#ffe1e1;color:#c62828}.attendance-pill.pending{background:#eef1ef;color:#78847d}.attendance-pill.off{background:#e9edf0;color:#6b7780}.attendance-actions{display:flex;justify-content:center;gap:2px}.attendance-actions button{width:auto;margin:0;padding:4px 5px;border-radius:7px;font-size:10px;min-width:22px}.attendance-actions .mark-p{background:#e0f6e8;color:#08783a}.attendance-actions .mark-a{background:#ffe5e5;color:#c62828}.attendance-day{display:block;font-size:9px;font-weight:600;color:#819087;line-height:1.2}\n</style>
 </head>
 <body>
 <header><div class="top"><div class="brand">DIPALI SCOOTY CLASSES</div><h1>Driving School Management</h1><div class="sub">Admissions · Training · Attendance · Fees · Licence tracking</div></div></header>
@@ -167,7 +167,7 @@ footer{text-align:center;color:#839088;font-size:12px;padding:22px}
  <div class="attendance-toolbar card" style="padding:12px;box-shadow:none;margin-top:12px">
   <label for="attendanceMonth" style="margin:0 0 6px;display:block">महिना निवडा</label>
   <input id="attendanceMonth" type="month" style="max-width:220px">
-  <div class="student-meta" style="margin-top:8px"><span style="color:#16834a;font-weight:800">P = Present</span> &nbsp; <span style="color:#d93636;font-weight:800">A = Absent</span> &nbsp; रिकामी जागा = Session नाही</div>
+  <div class="student-meta" style="margin-top:8px"><span style="color:#16834a;font-weight:800">P = Present</span> &nbsp; <span style="color:#d93636;font-weight:800">A = Absent</span> &nbsp; <span style="color:#6b7780;font-weight:800">X = रविवार / सुट्टी</span> &nbsp; रिकामी जागा = Session नाही</div>
  </div>
  <div id="attendanceList"></div>
 </div>
@@ -617,24 +617,25 @@ let attendanceRows=[],attendanceSessions=[],attendanceStudents=[];
 function renderAttendanceCalendar(){
  const month=$("attendanceMonth").value||new Date().toISOString().slice(0,7);
  const [yy,mm]=month.split("-").map(Number);const days=new Date(yy,mm,0).getDate();
- const studentNames={};attendanceStudents.forEach(x=>studentNames[x.id]=x.full_name);
  const records={};attendanceRows.forEach(a=>{(records[a.session_id]||(records[a.session_id]=[])).push(a);});
  const byStudent={};attendanceSessions.forEach(x=>{const key=x.student_id+"|"+Number(x.session_date.slice(8,10));(byStudent[key]||(byStudent[key]=[])).push(x);});
- const header='<tr><th>विद्यार्थी</th>'+Array.from({length:days},(_,i)=>'<th>'+(i+1)+'<span class="attendance-day">'+['रवि','सोम','मंगळ','बुध','गुरु','शुक्र','शनि'][new Date(yy,mm-1,i+1).getDay()]+'</span></th>').join("")+'</tr>';
+ const header='<tr><th class="attendance-name-head">विद्यार्थी</th>'+Array.from({length:days},(_,i)=>'<th>'+(i+1)+'<span class="attendance-day">'+['रवि','सोम','मंगळ','बुध','गुरु','शुक्र','शनि'][new Date(yy,mm-1,i+1).getDay()]+'</span></th>').join("")+'</tr>';
  const rows=attendanceStudents.map(st=>{
   const cells=Array.from({length:days},(_,i)=>{
+   const date=new Date(yy,mm-1,i+1),isSunday=date.getDay()===0;
+   if(isSunday)return '<td><span class="attendance-pill off" title="रविवार — सुट्टी">X</span></td>';
    const list=byStudent[st.id+"|"+(i+1)]||[];
    if(!list.length)return '<td></td>';
    const badges=list.map(sess=>{
     const a=(records[sess.id]||[])[0];
-    if(a){const val=a.attendance_status==="present"?"P":a.attendance_status==="absent"?"A":"R";const cls=val==="P"?"p":val==="A"?"a":"pending";return '<span class="attendance-pill '+cls+'" title="'+escapeHTML(sess.session_date)+'">'+val+'</span>';}
+    if(a){const status=String(a.attendance_status||"").toLowerCase();const val=(status==="present"||status==="p")?"P":(status==="absent"||status==="a")?"A":"R";const cls=val==="P"?"p":val==="A"?"a":"pending";return '<span class="attendance-pill '+cls+'" title="'+escapeHTML(sess.session_date)+'">'+val+'</span>';}
     return '<span class="attendance-actions"><button type="button" class="mark-p" data-session="'+sess.id+'" data-status="present" aria-label="Present">P</button><button type="button" class="mark-a" data-session="'+sess.id+'" data-status="absent" aria-label="Absent">A</button></span>';
    }).join("");
    return '<td>'+badges+'</td>';
   }).join("");
-  return '<tr><td>'+escapeHTML(st.full_name||"Student")+'</td>'+cells+'</tr>';
+  return '<tr><td class="attendance-student-name">'+escapeHTML(st.full_name||"Student")+'</td>'+cells+'</tr>';
  }).join("");
- $("attendanceList").innerHTML=attendanceStudents.length?'<div class="attendance-scroll"><table class="attendance-grid"><thead>'+header+'</thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">विद्यार्थी उपलब्ध नाहीत.</div>';
+ $("attendanceList").innerHTML=attendanceStudents.length?'<div class="attendance-calendar-card"><div class="attendance-calendar-caption">Monthly Attendance <span>'+escapeHTML(month)+'</span></div><div class="attendance-scroll"><table class="attendance-grid"><thead>'+header+'</thead><tbody>'+rows+'</tbody></table></div></div>':'<div class="empty">विद्यार्थी उपलब्ध नाहीत.</div>';
 }
 async function loadAttendance(){
  const [{data:ss,error:se},{data:aa,error:ae},{data:students,error:ste}]=await Promise.all([

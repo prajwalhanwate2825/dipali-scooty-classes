@@ -109,6 +109,37 @@ footer{text-align:center;color:#839088;font-size:12px;padding:22px}
   </form>
  </div>
 </div>
+<div class="module" id="financeModule">
+ <div class="module-head"><h3>INCOME & EXPENSES</h3><button type="button" class="secondary" id="refreshFinanceBtn">Refresh</button></div>
+ <div class="card" style="padding:14px;margin-top:12px;box-shadow:none">
+  <label for="financePeriod">कालावधी</label>
+  <select id="financePeriod"><option value="all">सर्व नोंदी</option><option value="today">आज</option><option value="week">मागील 7 दिवस</option><option value="month">हा महिना</option><option value="custom">Custom Date</option></select>
+  <div class="form-grid">
+   <div><label for="financeFrom">From</label><input id="financeFrom" type="date"></div>
+   <div><label for="financeTo">To</label><input id="financeTo" type="date"></div>
+  </div>
+ </div>
+ <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px">
+  <div class="student-item"><div class="student-meta">एकूण उत्पन्न</div><strong id="financeIncome">₹0</strong></div>
+  <div class="student-item"><div class="student-meta">एकूण खर्च</div><strong id="financeExpense">₹0</strong></div>
+  <div class="student-item"><div class="student-meta">निव्वळ शिल्लक</div><strong id="financeNet">₹0</strong></div>
+  <div class="student-item"><div class="student-meta">एकूण नोंदी</div><strong id="financeCount">0</strong></div>
+ </div>
+ <div class="module-head" style="margin-top:20px"><h3>नवीन खर्च नोंदवा</h3></div>
+ <form id="expenseForm" class="card" style="padding:15px;box-shadow:none;margin-top:10px">
+  <label for="expenseTitle">खर्चाचे नाव *</label><input id="expenseTitle" required maxlength="120" placeholder="उदा. Petrol / Trainer Salary">
+  <div class="form-grid">
+   <div><label for="expenseCategory">Category *</label><select id="expenseCategory" required><option value="Trainer Salary">Trainer Salary</option><option value="Petrol">Petrol</option><option value="Vehicle Maintenance">Vehicle Maintenance</option><option value="Office">Office</option><option value="Other">Other</option></select></div>
+   <div><label for="expenseAmount">रक्कम (₹) *</label><input id="expenseAmount" type="number" min="1" step="1" required></div>
+   <div class="wide"><label for="expenseDate">खर्चाची तारीख *</label><input id="expenseDate" type="date" required></div>
+  </div>
+  <button type="submit" id="saveExpenseBtn">खर्च Save करा</button>
+ </form>
+ <div class="module-head" style="margin-top:20px"><h3>उत्पन्न नोंदी</h3></div>
+ <div id="incomeList"><div class="empty">नोंदी लोड होत आहेत...</div></div>
+ <div class="module-head" style="margin-top:20px"><h3>खर्चाच्या नोंदी</h3></div>
+ <div id="expenseList"><div class="empty">नोंदी लोड होत आहेत...</div></div>
+</div>
 <button class="logout" id="logoutBtn" type="button">Logout</button>
 </section>
 </main>
@@ -158,6 +189,60 @@ async function showApp(user){
  $("dashboardTiles").innerHTML=tiles.map(([title,desc])=>'<div class="tile">'+title+'<small>'+desc+'</small></div>').join("");
  $("accessNote").textContent=role==="owner"?"Owner access सक्रिय आहे. Dashboard विभाग वेगळे केले आहेत; प्रत्यक्ष database नोंदी पुढील टप्प्यात जोडू.":role==="trainer"?"Trainer access सक्रिय आहे. फक्त Assigned Students साठीचे विभाग दाखवले आहेत; प्रत्यक्ष नोंदी पुढील टप्प्यात जोडू.":"Student access सक्रिय आहे.";
 }
+
+let financePayments=[],financeExpenses=[];
+function financeRange(){
+ const mode=$("financePeriod").value,now=new Date();now.setHours(0,0,0,0);
+ let from=null,to=null;
+ if(mode==="today"){from=new Date(now);to=new Date(now);}
+ if(mode==="week"){from=new Date(now);from.setDate(from.getDate()-6);to=new Date(now);}
+ if(mode==="month"){from=new Date(now.getFullYear(),now.getMonth(),1);to=new Date(now);}
+ if(mode==="custom"){from=$("financeFrom").value?new Date($("financeFrom").value+"T00:00:00"):null;to=$("financeTo").value?new Date($("financeTo").value+"T23:59:59"):null;}
+ const within=d=>{const x=new Date(String(d||"").slice(0,10)+"T12:00:00");return (!from||x>=from)&&(!to||x<=to);};
+ return {income:financePayments.filter(p=>within(p.payment_date||p.created_at)),expenses:financeExpenses.filter(x=>within(x.expense_date))};
+}
+async function openFinanceModule(){
+ if(currentRole!=="owner")return;
+ $("financeModule").style.display="block";
+ $("expenseDate").value=new Date().toISOString().slice(0,10);
+ await loadFinance();
+}
+async function loadFinance(){
+ $("incomeList").innerHTML='<div class="empty">उत्पन्न नोंदी लोड होत आहेत...</div>';
+ $("expenseList").innerHTML='<div class="empty">खर्च नोंदी लोड होत आहेत...</div>';
+ const [{data:payments,error:pErr},{data:expenses,error:eErr}]=await Promise.all([
+  client.from("payments").select("id,amount,income_type,payment_method,payment_date,note,created_at").order("payment_date",{ascending:false}),
+  client.from("expenses").select("id,title,category,amount,expense_date").order("expense_date",{ascending:false})
+ ]);
+ if(pErr||eErr)throw(pErr||eErr);
+ financePayments=payments||[];financeExpenses=expenses||[];
+ renderFinance();
+}
+function renderFinance(){
+ const r=financeRange();
+ const income=r.income.reduce((n,x)=>n+Number(x.amount||0),0);
+ const expense=r.expenses.reduce((n,x)=>n+Number(x.amount||0),0);
+ $("financeIncome").textContent=money(income);$("financeExpense").textContent=money(expense);
+ $("financeNet").textContent=money(income-expense);$("financeCount").textContent=String(r.income.length+r.expenses.length);
+ $("incomeList").innerHTML=r.income.length?r.income.map(x=>'<div class="student-item"><div class="module-head"><strong>'+escapeHTML(x.income_type||"Income")+'</strong><span class="role">'+money(x.amount)+'</span></div><div class="student-meta">'+escapeHTML(x.payment_date||"-")+' · '+escapeHTML((x.payment_method||"Cash").toUpperCase())+'<br>'+escapeHTML(x.note||"Payment received")+'</div></div>').join(""):'<div class="empty">या कालावधीत उत्पन्न नोंद नाही.</div>';
+ $("expenseList").innerHTML=r.expenses.length?r.expenses.map(x=>'<div class="student-item"><div class="module-head"><strong>'+escapeHTML(x.title)+'</strong><span class="role">'+money(x.amount)+'</span></div><div class="student-meta">'+escapeHTML(x.category||"Other")+' · '+escapeHTML(x.expense_date||"-")+'</div></div>').join(""):'<div class="empty">या कालावधीत खर्च नोंद नाही.</div>';
+}
+$("expenseForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(currentRole!=="owner")return;
+ const btn=$("saveExpenseBtn");btn.disabled=true;
+ try{
+  const amount=Number($("expenseAmount").value);
+  if(!Number.isFinite(amount)||amount<=0)throw new Error("रक्कम 0 पेक्षा जास्त असावी.");
+  const {error}=await client.from("expenses").insert({title:$("expenseTitle").value.trim(),category:$("expenseCategory").value,amount,expense_date:$("expenseDate").value});
+  if(error)throw error;
+  $("expenseForm").reset();$("expenseDate").value=new Date().toISOString().slice(0,10);
+  await loadFinance();alert("खर्चाची नोंद Save झाली.");
+ }catch(err){alert("खर्च Save झाला नाही: "+err.message);}
+ finally{btn.disabled=false;}
+});
+$("refreshFinanceBtn").addEventListener("click",async()=>{try{await loadFinance();}catch(err){alert("Refresh झाले नाही: "+err.message);}});
+["financePeriod","financeFrom","financeTo"].forEach(id=>$(id).addEventListener("change",renderFinance));
+
 function escapeHTML(value){return String(value??"").replace(/[&<>"\x27]/g,ch=>ch==="&"?"&amp;":ch==="<"?"&lt;":ch===">"?"&gt;":ch==="\""?"&quot;":"&#39;");}
 let currentRole="student";
 let editingStudentId=null;
@@ -351,7 +436,7 @@ async function loadStudents(){
  if(!students?.length){list.innerHTML='<div class="empty">अजून Student Admission नाही. “नवीन Admission” वर क्लिक करा.</div>';return;}
  list.innerHTML=students.map(s=>{const paid=paidByStudent[s.id]||0,balance=Math.max(0,Number(s.total_fee)-paid);return '<div class="student-item"><strong>'+escapeHTML(s.full_name)+'</strong><div class="student-meta">'+escapeHTML(s.course_type==="2_wheeler"?"2 Wheeler":"4 Wheeler")+' · '+escapeHTML(s.duration_days? (s.duration_days===15?'15 दिवस':s.duration_days===30?'1 महिना':s.duration_days===60?'2 महिने':s.duration_days===90?'3 महिने':s.duration_days===180?'6 महिने':s.duration_days===360?'12 महिने':s.duration_days+' दिवस') : (s.duration_months+' महिने'))+' · Admission: '+escapeHTML(s.admission_date||"-")+'<br>मोबाईल: '+escapeHTML(s.phone||"-")+'<br>Trainer: '+escapeHTML(names[s.assigned_trainer_user_id]||"Assign नाही")+'<br>Total Fee: ₹'+Number(s.total_fee).toLocaleString("en-IN")+' · Paid: ₹'+paid.toLocaleString("en-IN")+' · Balance: ₹'+balance.toLocaleString("en-IN")+'</div><div class="student-actions"><button type="button" class="secondary edit-student-btn" data-edit-id="'+s.id+'">Edit</button></div></div>';}).join("");
 }
-$("dashboardTiles").addEventListener("click",async e=>{const tile=e.target.closest(".tile");if(!tile)return;const title=tile.firstChild?.textContent?.trim();if(title==="Students"||title==="Admissions"){try{$("paymentsModule").style.display="none";await openStudentsModule();}catch(err){alert("Students माहिती उघडता आली नाही: "+err.message);}}else if(title==="Fees & Payments"){try{$("studentsModule").style.display="none";await openPaymentsModule();}catch(err){alert("Fees & Payments उघडता आले नाही: "+err.message);}}});
+$("dashboardTiles").addEventListener("click",async e=>{const tile=e.target.closest(".tile");if(!tile)return;const title=tile.firstChild?.textContent?.trim();if(title==="Students"||title==="Admissions"){try{$("paymentsModule").style.display="none";await openStudentsModule();}catch(err){alert("Students माहिती उघडता आली नाही: "+err.message);}}else if(title==="Fees & Payments"){try{$("studentsModule").style.display="none";$("financeModule").style.display="none";await openPaymentsModule();}catch(err){alert("Fees & Payments उघडता आले नाही: "+err.message);}}else if(title==="Income & Expenses"){try{$("studentsModule").style.display="none";$("paymentsModule").style.display="none";await openFinanceModule();}catch(err){alert("Income & Expenses उघडता आले नाही: "+err.message);}}});
 $("addStudentBtn").addEventListener("click",async()=>{try{editingStudentId=null;await loadTrainers();$("studentForm").reset();$("studentFormTitle").textContent="नवीन Admission";$("saveStudentBtn").textContent="Admission Save करा";$("paidAmount").readOnly=false;$("paidAmount").value="0";$("studentFormWrap").style.display="block";$("admissionDate").value=new Date().toISOString().slice(0,10);$("studentName").focus();}catch(err){alert("Trainer यादी मिळाली नाही: "+err.message);}});
 $("cancelStudentBtn").addEventListener("click",()=>{editingStudentId=null;$("studentFormWrap").style.display="none";$("studentForm").reset();$("paidAmount").readOnly=false;});
 $("studentsList").addEventListener("click",async e=>{const btn=e.target.closest(".edit-student-btn");if(!btn)return;const s=studentCache.find(x=>x.id===btn.dataset.editId);if(!s)return;try{await loadTrainers();editingStudentId=s.id;$("studentFormTitle").textContent="Admission Edit करा";$("saveStudentBtn").textContent="बदल Save करा";$("studentName").value=s.full_name||"";$("studentPhone").value=s.phone||"";$("studentAddress").value=s.address||"";$("courseType").value=s.course_type||"2_wheeler";$("duration").value=String(s.duration_days||((s.duration_months||1)*30));$("totalFee").value=s.total_fee??0;const payments=await client.from("payments").select("amount").eq("student_id",s.id);if(payments.error)throw payments.error;const paid=(payments.data||[]).reduce((n,p)=>n+Number(p.amount||0),0);$("paidAmount").value=paid;$("paidAmount").readOnly=true;$("admissionDate").value=s.admission_date||"";$("trainerSelect").value=s.assigned_trainer_user_id||"";$("studentNotes").value=s.notes||"";$("studentFormWrap").style.display="block";$("studentName").focus();}catch(err){alert("Admission माहिती उघडता आली नाही: "+err.message);}});

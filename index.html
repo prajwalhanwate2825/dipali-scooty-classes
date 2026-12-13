@@ -218,12 +218,12 @@ body.module-open{overflow:hidden}
 <section class="card login" id="loginCard">
 <div class="login-brand"><img src="./rider-icon-192.jpg" alt="Dipali Scooty Classes app icon"><div><h2 style="margin:0">Staff Login</h2><div class="hint" style="margin-top:3px">DIPALI SCOOTY CLASSES</div></div></div><p class="hint">Login ID आणि Password वापरून प्रवेश करा.</p>
 <form id="authForm">
-<label for="loginId">Login ID</label><input id="loginId" type="text" autocomplete="username" required autocapitalize="none" spellcheck="false" placeholder="उदा. Bhagwat2528">
+<label for="loginId">Staff Login ID / Student Email</label><input id="loginId" type="text" autocomplete="username" required autocapitalize="none" spellcheck="false" placeholder="Staff ID किंवा student@email.com">
 <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required minlength="8" placeholder="तुमचा Password">
 <button id="submitBtn" type="submit">Login</button>
 </form>
 <div id="message" role="status"></div>
-<p class="hint">ही खाजगी Staff Login स्क्रीन आहे. नवीन खाती फक्त अधिकृत प्रशासक तयार करू शकतात. Password कोणाशीही शेअर करू नका.</p>
+<p class="hint">Staff Login ID किंवा Student Email वापरा. Student खाते आधी Admin ने तयार केलेले असणे आवश्यक आहे. Password कोणाशीही शेअर करू नका.</p>
 </section>
 <section class="card" id="app">
 <div class="welcome" id="welcome"></div><div class="role" id="role"></div>
@@ -443,7 +443,7 @@ $("authForm").addEventListener("submit",async e=>{
  try{
   const email=loginEmailFromId($("loginId").value),password=$("password").value;
   const {data,error}=await client.auth.signInWithPassword({email,password});
-  if(error)throw new Error("Login ID किंवा Password चुकीचा आहे. पुन्हा तपासा.");
+  if(error){const m=(error.message||"").toLowerCase();if(m.includes("invalid login credentials"))throw new Error("Login माहिती जुळत नाही. Email/Login ID आणि Password तपासा. Student खाते Supabase Authentication मध्ये तयार आहे का तेही तपासा.");if(m.includes("email not confirmed"))throw new Error("या Email ची पुष्टी झालेली नाही. Supabase Authentication मध्ये Email Confirm करा.");throw new Error("Login अयशस्वी: "+(error.message||"पुन्हा प्रयत्न करा."));}
   await showApp(data.user);
  }catch(err){message(err.message||"Login करता आला नाही. पुन्हा प्रयत्न करा.","error");}
  finally{btn.disabled=false;}

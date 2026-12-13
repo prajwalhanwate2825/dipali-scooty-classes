@@ -433,8 +433,10 @@ const STAFF_LOGIN_EMAILS = {
 function loginEmailFromId(value){
  const id=value.trim().toLowerCase();
  const email=STAFF_LOGIN_EMAILS[id];
- if(!email) throw new Error("Login ID चुकीचा आहे. पुन्हा तपासा.");
- return email;
+ if(email)return email;
+ // Students can sign in using the email attached to their Supabase account.
+ if(id.includes("@")&&id.includes(".")&&!id.includes(" "))return id;
+ throw new Error("योग्य Staff Login ID किंवा Student Email टाका.");
 }
 $("authForm").addEventListener("submit",async e=>{
  e.preventDefault();const btn=$("submitBtn");btn.disabled=true;

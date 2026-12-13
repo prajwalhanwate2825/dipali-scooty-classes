@@ -183,6 +183,28 @@ button.logout{background:#263449}
 footer{color:#8991a0}
 @media(max-width:620px){header{padding:22px 16px 46px}.tile{min-height:110px}}
 
+
+/* Full-screen module slide navigation */
+body.module-open{overflow:hidden}
+.module.slide-screen{
+ display:block!important;position:fixed!important;z-index:9999!important;
+ top:12px!important;bottom:12px!important;left:50%!important;
+ transform:translateX(-50%);width:calc(100% - 24px)!important;
+ max-width:1180px!important;height:auto!important;max-height:none!important;
+ margin:0!important;padding:22px!important;overflow-y:auto!important;
+ overscroll-behavior:contain;background:#fff!important;
+ border:1px solid #efdce6!important;border-radius:20px!important;
+ box-shadow:0 24px 80px rgba(28,24,40,.28)!important;
+}
+.module.slide-screen .module-head{position:sticky;top:-22px;z-index:5;
+ background:#fff;padding:10px 0 14px;margin:-8px 0 14px;
+ border-bottom:1px solid #f0e2e9;flex-wrap:wrap}
+.module.slide-screen .module-back-btn{flex:0 0 auto;width:auto!important;margin:0 8px 0 0!important;white-space:nowrap}
+@media(max-width:620px){
+ .module.slide-screen{top:0!important;bottom:0!important;width:100%!important;padding:15px!important;border-radius:0!important}
+ .module.slide-screen .module-head{top:-15px;margin:-5px 0 12px;padding:8px 0 12px}
+ .module.slide-screen .module-back-btn{font-size:13px;padding:9px 11px}
+}
 </style>
 </head>
 <body>
@@ -786,7 +808,7 @@ async function loadStudents(){
  if(!students?.length){list.innerHTML='<div class="empty">अजून Student Admission नाही. “नवीन Admission” वर क्लिक करा.</div>';return;}
  list.innerHTML=students.map(s=>{const paid=paidByStudent[s.id]||0,balance=Math.max(0,Number(s.total_fee)-paid);return '<div class="student-item"><strong>'+escapeHTML(s.full_name)+'</strong><div class="student-meta">'+escapeHTML(s.course_type==="2_wheeler"?"2 Wheeler":"4 Wheeler")+' · '+escapeHTML(s.duration_days? (s.duration_days===15?'15 दिवस':s.duration_days===30?'1 महिना':s.duration_days===60?'2 महिने':s.duration_days===90?'3 महिने':s.duration_days===180?'6 महिने':s.duration_days===360?'12 महिने':s.duration_days+' दिवस') : (s.duration_months+' महिने'))+' · Admission: '+escapeHTML(s.admission_date||"-")+'<br>मोबाईल: '+escapeHTML(s.phone||"-")+'<br>Trainer: '+escapeHTML(names[s.assigned_trainer_user_id]||"Assign नाही")+'<br>Total Fee: ₹'+Number(s.total_fee).toLocaleString("en-IN")+' · Paid: ₹'+paid.toLocaleString("en-IN")+' · Balance: ₹'+balance.toLocaleString("en-IN")+'</div><div class="student-actions"><button type="button" class="secondary edit-student-btn" data-edit-id="'+s.id+'">Edit</button></div></div>';}).join("");
 }
-function scrollOpenedModuleToTop(){const opened=Array.from(document.querySelectorAll(".module")).find(el=>getComputedStyle(el).display!=="none");if(!opened)return;requestAnimationFrame(()=>{const top=opened.getBoundingClientRect().top+window.scrollY-14;window.scrollTo({top:Math.max(0,top),behavior:"smooth"});});}
+function scrollOpenedModuleToTop(){openModuleAsSlide();}
 $("dashboardTiles").addEventListener("click",async e=>{const tile=e.target.closest(".tile");if(!tile)return;const title=tile.querySelector(".tile-title")?.textContent?.trim();hideModules();try{if(title==="Students"||title==="Admissions"){await openStudentsModule();}else if(title==="Fees & Payments"){await openPaymentsModule();}else if(title==="Income & Expenses"){await openFinanceModule();}else if(title==="Training"||title==="My Students"||title==="Today’s Classes"||title==="Training Progress"){if(currentRole==="trainer"){$("trainingForm").style.display="none";}else $("trainingForm").style.display="block";$("trainingModule").style.display="block";await loadTraining();}else if(title==="Attendance"){ $("attendanceModule").style.display="block";await loadAttendance();}else if(title==="Licence / RTO"){if(currentRole!=="owner")return;$("licenceModule").style.display="block";await loadLicence();}else if(title==="RTO / Other Services"){if(currentRole!=="owner")return;$("servicesModule").style.display="block";await loadOtherServices();}else if(title==="Trainers"){if(currentRole!=="owner")return;$("trainersModule").style.display="block";await loadTrainersModule();}else if(title==="Reports"){if(currentRole!=="owner")return;$("reportsModule").style.display="block";await loadGeneralReports();}scrollOpenedModuleToTop();}catch(err){alert("विभाग उघडता आला नाही: "+err.message);}});
 $("addStudentBtn").addEventListener("click",async()=>{try{editingStudentId=null;await loadTrainers();$("studentForm").reset();$("studentFormTitle").textContent="नवीन Admission";$("saveStudentBtn").textContent="Admission Save करा";$("paidAmount").readOnly=false;$("paidAmount").value="0";$("studentFormWrap").style.display="block";$("admissionDate").value=new Date().toISOString().slice(0,10);$("studentName").focus();}catch(err){alert("Trainer यादी मिळाली नाही: "+err.message);}});
 $("cancelStudentBtn").addEventListener("click",()=>{editingStudentId=null;$("studentFormWrap").style.display="none";$("studentForm").reset();$("paidAmount").readOnly=false;});
@@ -813,7 +835,20 @@ $("studentForm").addEventListener("submit",async e=>{
 });
 
 const moduleIds=["studentsModule","paymentsModule","financeModule","trainingModule","attendanceModule","licenceModule","servicesModule","trainersModule","reportsModule"];
-function hideModules(){moduleIds.forEach(id=>{const el=$(id);if(el)el.style.display="none";});}
+function hideModules(){moduleIds.forEach(id=>{const el=$(id);if(el){el.style.display="none";el.classList.remove("slide-screen");const back=el.querySelector(".module-back-btn");if(back)back.remove();}});document.body.classList.remove("module-open");}
+function openModuleAsSlide(){
+ const opened=moduleIds.map(id=>$(id)).find(el=>el&&getComputedStyle(el).display!=="none");
+ if(!opened)return;
+ opened.classList.add("slide-screen");
+ document.body.classList.add("module-open");
+ const head=opened.querySelector(".module-head");
+ if(head&&!head.querySelector(".module-back-btn")){
+  const back=document.createElement("button");back.type="button";back.className="secondary module-back-btn";back.textContent="← Dashboard";
+  back.addEventListener("click",()=>{hideModules();window.scrollTo({top:0,behavior:"smooth"});});
+  head.prepend(back);
+ }
+ opened.scrollTop=0;
+}
 function fillStudentSelect(id,students){const el=$(id);el.innerHTML='<option value="">विद्यार्थी निवडा</option>';(students||[]).forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.full_name+" · "+(s.phone||"");el.appendChild(o);});}
 let monthlyStudents=[],monthlyTrainers=[];
 function addMonthlyScheduleRow(){

@@ -925,7 +925,7 @@ async function loadSkillProgress(){
  progressSelectedStudent=null;progressEditMode=false;progressTrainerFilter=null;
  renderProgressDirectory();
 }
-$("progressSummary").addEventListener("input",e=>{if(e.target.id==="progressSearch")renderProgressDirectory();});
+$("progressSummary").addEventListener("input",e=>{if(e.target.id!=="progressSearch")return;const pos=e.target.selectionStart;renderProgressDirectory();const next=$("progressSearch");if(next){next.focus();try{next.setSelectionRange(pos,pos);}catch(_){}}});
 $("progressSummary").addEventListener("click",e=>{
  const trainer=e.target.closest("[data-trainer-filter]"),back=e.target.closest("[data-progress-back]");
  if(trainer){progressTrainerFilter=trainer.dataset.trainerFilter;renderProgressDirectory();return;}

@@ -927,9 +927,12 @@ async function loadSkillProgress(){
 }
 $("progressSummary").addEventListener("input",e=>{if(e.target.id!=="progressSearch")return;const pos=e.target.selectionStart;renderProgressDirectory();const next=$("progressSearch");if(next){next.focus();try{next.setSelectionRange(pos,pos);}catch(_){}}});
 $("progressSummary").addEventListener("click",e=>{
- const trainer=e.target.closest("[data-trainer-filter]"),back=e.target.closest("[data-progress-back]");
- if(trainer){progressTrainerFilter=trainer.dataset.trainerFilter;renderProgressDirectory();return;}
+ const back=e.target.closest("[data-progress-back]");
  if(back){if(currentRole==="owner"&&progressSelectedStudent){progressSelectedStudent=null;}else if(currentRole==="owner"&&progressTrainerFilter){progressTrainerFilter=null;}else progressSelectedStudent=null;renderProgressDirectory();}
+});
+$("progressStudents").addEventListener("click",e=>{
+ const trainer=e.target.closest("[data-trainer-filter]");
+ if(trainer){progressTrainerFilter=trainer.dataset.trainerFilter;progressSelectedStudent=null;renderProgressDirectory();}
 });
 $("progressStudents").addEventListener("click",async e=>{
  const open=e.target.closest("[data-open-student]"),edit=e.target.closest("[data-progress-edit]"),cancel=e.target.closest("[data-progress-cancel]"),save=e.target.closest("[data-progress-save]");

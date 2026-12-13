@@ -577,7 +577,7 @@ $("dashboardRefreshBtn").addEventListener("click",async()=>{
  btn.disabled=true;btn.textContent="क्लिअर होत आहे...";
  try{
   if(!currentUserId)throw new Error("Login session उपलब्ध नाही.");
-  const {error}=await client.from("notifications").update({is_read:true}).eq("user_id",currentUserId).eq("is_read",false);
+  const {error}=await client.from("notifications").delete().eq("user_id",currentUserId);
   if(error)throw error;
   await loadNotifications();
   btn.textContent="✓ Notifications Clear";

@@ -574,15 +574,18 @@ $("notificationsBtn").addEventListener("click",async()=>{
 $("dashboardRefreshBtn").addEventListener("click",async()=>{
  const btn=$("dashboardRefreshBtn");
  if(btn.disabled)return;
- btn.disabled=true;btn.textContent="लोड होत आहे...";
+ btn.disabled=true;btn.textContent="क्लिअर होत आहे...";
  try{
+  if(!currentUserId)throw new Error("Login session उपलब्ध नाही.");
+  const {error}=await client.from("notifications").update({is_read:true}).eq("user_id",currentUserId).eq("is_read",false);
+  if(error)throw error;
   await loadNotifications();
-  btn.textContent="✓ Updated";
+  btn.textContent="✓ Notifications Clear";
  }catch(err){
-  btn.textContent="Refresh Failed";
-  alert("Notifications Refresh झाल्या नाहीत: "+err.message);
+  btn.textContent="Clear Failed";
+  alert("Notifications Clear झाल्या नाहीत: "+err.message);
  }finally{
-  setTimeout(()=>{btn.textContent="↻ Refresh";btn.disabled=false;},1200);
+  setTimeout(()=>{btn.textContent="↻ Refresh";btn.disabled=false;},1500);
  }
 });
 $("notificationList").addEventListener("click",async e=>{

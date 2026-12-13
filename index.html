@@ -877,7 +877,13 @@ async function loadSkillProgress(){
  const rows=allRows||[],grouped={};rows.forEach(r=>(grouped[r.student_id]??=[]).push(r));
  const avgs=students.map(st=>progressPercent(grouped[st.id],st.course_type));
  const overall=Math.round(avgs.reduce((a,b)=>a+b,0)/Math.max(1,avgs.length));
- summary.innerHTML='<div class="tiles"><div class="tile"><strong>'+students.length+'</strong><small>एकूण विद्यार्थी</small></div><div class="tile"><strong>'+overall+'%</strong><small>सरासरी Driving Progress</small></div></div>';
+ let linkHtml="";
+ if(currentRole==="owner"){
+  const {data:studentProfiles,error:spErr}=await client.from("profiles").select("user_id,full_name,student_id").eq("role","student").order("full_name");
+  if(spErr)throw spErr;
+  linkHtml='<section class="card" style="padding:14px;margin-top:12px;box-shadow:none"><strong>Student Login Link करा</strong><p class="hint">विद्यार्थ्याच्या Login ला योग्य Admission शी जोडा. त्यामुळे Student ला फक्त स्वतःची Progress दिसेल.</p>'+(studentProfiles||[]).map(p=>'<div class="student-item"><strong>'+escapeHTML(p.full_name||"Student")+'</strong><div class="form-grid"><div><label>Admission निवडा</label><select class="progress-link-select" data-user="'+p.user_id+'"><option value="">Link नाही</option>'+students.map(st=>'<option value="'+st.id+'" '+(p.student_id===st.id?'selected':'')+'>'+escapeHTML(st.full_name)+'</option>').join("")+'</select></div><div style="display:flex;align-items:end"><button type="button" class="save-progress-link" data-user="'+p.user_id+'" style="margin-top:12px">Link Save</button></div></div></div>').join("")+'</section>';
+ }
+ summary.innerHTML='<div class="tiles"><div class="tile"><strong>'+students.length+'</strong><small>एकूण विद्यार्थी</small></div><div class="tile"><strong>'+overall+'%</strong><small>सरासरी Driving Progress</small></div></div>'+linkHtml;
  host.innerHTML=students.map(st=>{
   const vehicle=progressVehicle(st.course_type),skills=drivingSkills[vehicle],byKey={};(grouped[st.id]||[]).forEach(r=>byKey[r.skill_key]=r);
   const avg=progressPercent(grouped[st.id],st.course_type),canEdit=currentRole==="owner"||currentRole==="trainer";
@@ -885,6 +891,13 @@ async function loadSkillProgress(){
   return '<section class="card" style="padding:14px;margin-top:12px;box-shadow:none"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><strong>'+escapeHTML(st.full_name)+'</strong><div class="student-meta">'+(vehicle==="2_wheeler"?"2 Wheeler":"4 Wheeler")+' · '+skills.length+' Skills</div></div><strong style="font-size:23px;color:#176b4b">'+avg+'%</strong></div><div style="height:12px;background:#e8eee9;border-radius:20px;overflow:hidden;margin:12px 0"><div style="height:100%;width:'+avg+'%;background:#23865b;border-radius:20px"></div></div>'+bars+(canEdit?'<button type="button" class="save-skill-progress" data-student="'+st.id+'">Progress Save करा</button>':'')+'</section>';
  }).join("");
 }
+$("progressSummary").addEventListener("click",async e=>{
+ const btn=e.target.closest(".save-progress-link");if(!btn)return;
+ const userId=btn.dataset.user,select=$("progressSummary").querySelector('.progress-link-select[data-user="'+userId+'"]');
+ try{btn.disabled=true;const {error}=await client.from("profiles").update({student_id:select.value||null}).eq("user_id",userId);if(error)throw error;alert("Student Login Link Save झाला.");}
+ catch(err){alert("Student Link Save झाला नाही: "+err.message);}
+ finally{btn.disabled=false;}
+});
 $("progressStudents").addEventListener("click",async e=>{
  const btn=e.target.closest(".save-skill-progress");if(!btn)return;
  const sid=btn.dataset.student,inputs=[...$("progressStudents").querySelectorAll('.skill-progress-input[data-student="'+sid+'"]')],notes=[...$("progressStudents").querySelectorAll('.skill-note-input[data-student="'+sid+'"]')];

@@ -637,7 +637,7 @@ async function loadTrainers(){
 let paymentStudents=[];
 let paymentRecords=[];
 let paymentProfiles={};
-function courseLabel(v){const labels={2_wheeler:"2 Wheeler",4_wheeler:"4 Wheeler",2_wheeler_with_license:"2 Wheeler With Licence",2_wheeler_without_license:"2 Wheeler Without Licence",4_wheeler_with_license:"4 Wheeler With Licence",4_wheeler_without_license:"4 Wheeler Without Licence"};return labels[v]||v||"-";}
+function courseLabel(v){const labels={"2_wheeler":"2 Wheeler","4_wheeler":"4 Wheeler","2_wheeler_with_license":"2 Wheeler With Licence","2_wheeler_without_license":"2 Wheeler Without Licence","4_wheeler_with_license":"4 Wheeler With Licence","4_wheeler_without_license":"4 Wheeler Without Licence"};return labels[v]||v||"-";}
 function feeAfterDiscount(s){return Math.max(0,Number(s?.total_fee||0)-Number(s?.discount_amount||0));}
 function money(v){return "₹"+Number(v||0).toLocaleString("en-IN");}
 function durationLabel(s){const d=Number(s.duration_days||0);if(d===15)return "15 Days";if(d===30)return "1 Month";if(d===60)return "2 Months";if(d===90)return "3 Months";if(d===180)return "6 Months";if(d===360)return "12 Months";return d?d+" Days":(s.duration_months||"-")+" Months";}

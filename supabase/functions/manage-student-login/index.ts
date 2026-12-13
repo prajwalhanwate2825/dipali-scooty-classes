@@ -17,20 +17,44 @@ Deno.serve(async (req) => {
     const url = Deno.env.get("SUPABASE_URL")!;
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const body = await req.json();
+    const action = body?.action;
+    const admin = createClient(url, serviceKey);
+    if (action === "register") {
+      const code = String(body?.student_code || "").trim().toUpperCase();
+      const password = String(body?.password || "");
+      if (!/^DSC[0-9]{3,}$/.test(code)) return json({ error: "योग्य Student ID टाका." }, 400);
+      if (password.length < 8) return json({ error: "Password किमान 8 अक्षरांचा असावा." }, 400);
+      const { data: student, error: studentError } = await admin.from("students")
+        .select("id,student_code,full_name").eq("student_code", code).maybeSingle();
+      if (studentError || !student) return json({ error: "हा Student ID Admission मध्ये सापडला नाही." }, 404);
+      const { data: existing } = await admin.from("profiles").select("user_id")
+        .eq("student_id", student.id).maybeSingle();
+      if (existing?.user_id) return json({ error: "या Student ID चे Account आधीच तयार आहे. Login करा." }, 409);
+      const email = code.toLowerCase() + "@login.dipali-scooty.invalid";
+      const { data: created, error: createError } = await admin.auth.admin.createUser({
+        email, password, email_confirm: true,
+        user_metadata: { full_name: student.full_name, student_code: code },
+      });
+      if (createError) return json({ error: "Account तयार करता आला नाही: " + createError.message }, 400);
+      const { error: linkError } = await admin.from("profiles").upsert({
+        user_id: created.user.id, full_name: student.full_name, role: "student", student_id: student.id,
+      }, { onConflict: "user_id" });
+      if (linkError) {
+        await admin.auth.admin.deleteUser(created.user.id);
+        return json({ error: "Student Profile जोडता आले नाही: " + linkError.message }, 500);
+      }
+      return json({ student_id: code, created: true });
+    }
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) return json({ error: "Login आवश्यक आहे." }, 401);
-
     const caller = createClient(url, anonKey, { global: { headers: { Authorization: authHeader } } });
     const { data: userData, error: userError } = await caller.auth.getUser();
     if (userError || !userData.user) return json({ error: "Login session वैध नाही." }, 401);
-
-    const admin = createClient(url, serviceKey);
     const { data: profile, error: profileError } = await admin
       .from("profiles").select("role").eq("user_id", userData.user.id).maybeSingle();
     if (profileError || profile?.role !== "owner") return json({ error: "फक्त Owner हा Student Login Account तयार किंवा Reset करू शकतो." }, 403);
 
-    const body = await req.json();
-    const action = body?.action;
     const studentId = String(body?.student_id || "");
     if (!studentId) return json({ error: "Student record निवडलेला नाही." }, 400);
 

@@ -408,6 +408,7 @@ body.module-open{overflow:hidden}
  </div><div id="generalReportSummary" class="tiles"></div>
 </div>
 
+<div class="module" id="progressModule"><div class="module-head"><h3 id="progressHeading">DRIVING SKILL PROGRESS</h3></div><div id="progressSummary"></div><div id="progressStudents"></div></div>
 <button class="logout" id="logoutBtn" type="button">Logout</button>
 </section>
 </main>
@@ -463,17 +464,18 @@ function dashboardIcon(title){
  return '<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
 }
 async function showApp(user){
- const {data:profile,error}=await client.from("profiles").select("full_name,role,vehicle_types").eq("user_id",user.id).maybeSingle();
+ const {data:profile,error}=await client.from("profiles").select("full_name,role,vehicle_types,student_id").eq("user_id",user.id).maybeSingle();
  if(error)throw error;
  $("loginCard").style.display="none";$("app").style.display="block";
  $("welcome").textContent="नमस्कार, "+((profile&&profile.full_name)||user.email);
  const role=(profile&&profile.role)||"student";
  currentRole=role;
  currentUserId=user.id;
+ currentStudentId=profile?.student_id||null;
  $("role").textContent=role==="owner"?"OWNER":role==="trainer"?"TRAINER":"STUDENT";
- const ownerTiles=[["Students","सर्व विद्यार्थ्यांची नोंद"],["Admissions","नवीन प्रवेश व्यवस्थापन"],["Fees & Payments","फी आणि पेमेंट नोंदी"],["Income & Expenses","उत्पन्न आणि खर्च"],["Training","सर्व Training वेळापत्रक"],["Attendance","विद्यार्थ्यांची उपस्थिती"],["Licence / RTO","Admission विद्यार्थ्यांचे Licence Tracking"],["RTO / Other Services","Admission शिवाय Renewal व इतर कामे"],["Trainers","Trainer व्यवस्थापन"],["Reports","मासिक अहवाल"]];
+ const ownerTiles=[["Students","सर्व विद्यार्थ्यांची नोंद"],["Admissions","नवीन प्रवेश व्यवस्थापन"],["Fees & Payments","फी आणि पेमेंट नोंदी"],["Income & Expenses","उत्पन्न आणि खर्च"],["Training","सर्व Training वेळापत्रक"],["Attendance","विद्यार्थ्यांची उपस्थिती"],["Licence / RTO","Admission विद्यार्थ्यांचे Licence Tracking"],["RTO / Other Services","Admission शिवाय Renewal व इतर कामे"],["Trainers","Trainer व्यवस्थापन"],["Reports","मासिक अहवाल"],["Student Progress","विद्यार्थ्यांची कौशल्य प्रगती"]];
  const trainerTiles=[["My Students","फक्त मला नेमलेले विद्यार्थी"],["Today’s Classes","आजचे Training Classes"],["Attendance","उपस्थिती नोंदवा"],["Training Progress","प्रगती आणि नोंदी"]];
- const studentTiles=[["My Course","कोर्सची माहिती"],["My Training","Training वेळापत्रक"],["Fees","फीची माहिती"]];
+ const studentTiles=[["My Course","कोर्सची माहिती"],["My Training","Training वेळापत्रक"],["Fees","फीची माहिती"],["My Progress","तुमची Driving Skill प्रगती"]];
  const tiles=role==="owner"?ownerTiles:role==="trainer"?trainerTiles:studentTiles;
  $("dashboardTitle").textContent=role==="owner"?"Owner Dashboard":role==="trainer"?"Trainer Dashboard":"Student Dashboard";
  $("dashboardSubtitle").textContent=role==="owner"?"पूर्ण शाळेचे व्यवस्थापन आणि आर्थिक नियंत्रण.":role==="trainer"?"फक्त Assigned Students आणि Training कामकाज.":"तुमच्या कोर्सची माहिती.";
@@ -581,6 +583,7 @@ $("refreshFinanceBtn").addEventListener("click",async()=>{try{await loadFinance(
 function escapeHTML(value){return String(value??"").replace(/[&<>"\x27]/g,ch=>ch==="&"?"&amp;":ch==="<"?"&lt;":ch===">"?"&gt;":ch==="\""?"&quot;":"&#39;");}
 let currentRole="student";
 let currentUserId=null;
+let currentStudentId=null;
 
 async function loadNotifications(){
  if(!currentUserId)return;
@@ -813,7 +816,7 @@ async function loadStudents(){
  list.innerHTML=students.map(s=>{const paid=paidByStudent[s.id]||0,balance=Math.max(0,feeAfterDiscount(s)-paid);return '<div class="student-item"><strong>'+escapeHTML(s.full_name)+'</strong><div class="student-meta">'+escapeHTML(courseLabel(s.course_type))+' · '+escapeHTML(s.duration_days? (s.duration_days===15?'15 दिवस':s.duration_days===30?'1 महिना':s.duration_days===60?'2 महिने':s.duration_days===90?'3 महिने':s.duration_days===180?'6 महिने':s.duration_days===360?'12 महिने':s.duration_days+' दिवस') : (s.duration_months+' महिने'))+' · Admission: '+escapeHTML(s.admission_date||"-")+'<br>मोबाईल: '+escapeHTML(s.phone||"-")+'<br>Trainer: '+escapeHTML(names[s.assigned_trainer_user_id]||"Assign नाही")+'<br>Total Fee: ₹'+Number(s.total_fee).toLocaleString("en-IN")+' · Discount: ₹'+Number(s.discount_amount||0).toLocaleString("en-IN")+' · Paid: ₹'+paid.toLocaleString("en-IN")+' · Balance: ₹'+balance.toLocaleString("en-IN")+'</div><div class="student-actions"><button type="button" class="secondary edit-student-btn" data-edit-id="'+s.id+'">Edit</button></div></div>';}).join("");
 }
 function scrollOpenedModuleToTop(){openModuleAsSlide();}
-$("dashboardTiles").addEventListener("click",async e=>{const tile=e.target.closest(".tile");if(!tile)return;const title=tile.querySelector(".tile-title")?.textContent?.trim();hideModules();try{if(title==="Students"||title==="Admissions"){await openStudentsModule();}else if(title==="Fees & Payments"){await openPaymentsModule();}else if(title==="Income & Expenses"){await openFinanceModule();}else if(title==="Training"||title==="My Students"||title==="Today’s Classes"||title==="Training Progress"){if(currentRole==="trainer"){$("trainingForm").style.display="none";}else $("trainingForm").style.display="block";$("trainingModule").style.display="block";await loadTraining();}else if(title==="Attendance"){ $("attendanceModule").style.display="block";await loadAttendance();}else if(title==="Licence / RTO"){if(currentRole!=="owner")return;$("licenceModule").style.display="block";await loadLicence();}else if(title==="RTO / Other Services"){if(currentRole!=="owner")return;$("servicesModule").style.display="block";await loadOtherServices();}else if(title==="Trainers"){if(currentRole!=="owner")return;$("trainersModule").style.display="block";await loadTrainersModule();}else if(title==="Reports"){if(currentRole!=="owner")return;$("reportsModule").style.display="block";await loadGeneralReports();}scrollOpenedModuleToTop();}catch(err){alert("विभाग उघडता आला नाही: "+err.message);}});
+$("dashboardTiles").addEventListener("click",async e=>{const tile=e.target.closest(".tile");if(!tile)return;const title=tile.querySelector(".tile-title")?.textContent?.trim();hideModules();try{if(title==="Students"||title==="Admissions"){await openStudentsModule();}else if(title==="Fees & Payments"){await openPaymentsModule();}else if(title==="Income & Expenses"){await openFinanceModule();}else if(title==="Training"||title==="My Students"||title==="Today’s Classes"||title==="Training Progress"){if(currentRole==="trainer"){$("trainingForm").style.display="none";}else $("trainingForm").style.display="block";$("trainingModule").style.display="block";await loadTraining();}else if(title==="Attendance"){ $("attendanceModule").style.display="block";await loadAttendance();}else if(title==="Licence / RTO"){if(currentRole!=="owner")return;$("licenceModule").style.display="block";await loadLicence();}else if(title==="RTO / Other Services"){if(currentRole!=="owner")return;$("servicesModule").style.display="block";await loadOtherServices();}else if(title==="Trainers"){if(currentRole!=="owner")return;$("trainersModule").style.display="block";await loadTrainersModule();}else if(title==="Reports"){if(currentRole!=="owner")return;$("reportsModule").style.display="block";await loadGeneralReports();}else if(title==="Student Progress"||title==="Training Progress"||title==="My Progress"){ $("progressModule").style.display="block";await loadSkillProgress();}scrollOpenedModuleToTop();}catch(err){alert("विभाग उघडता आला नाही: "+err.message);}});
 $("addStudentBtn").addEventListener("click",async()=>{try{editingStudentId=null;await loadTrainers();$("studentForm").reset();$("studentFormTitle").textContent="नवीन Admission";$("saveStudentBtn").textContent="Admission Save करा";$("paidAmount").readOnly=false;$("paidAmount").value="0";$("discountAmount").value="0";updateAdmissionFeePreview();$("studentFormWrap").style.display="block";$("admissionDate").value=new Date().toISOString().slice(0,10);$("studentName").focus();}catch(err){alert("Trainer यादी मिळाली नाही: "+err.message);}});
 $("cancelStudentBtn").addEventListener("click",()=>{editingStudentId=null;$("studentFormWrap").style.display="none";$("studentForm").reset();$("paidAmount").readOnly=false;});
 $("studentsList").addEventListener("click",async e=>{const btn=e.target.closest(".edit-student-btn");if(!btn)return;const s=studentCache.find(x=>x.id===btn.dataset.editId);if(!s)return;try{await loadTrainers();editingStudentId=s.id;$("studentFormTitle").textContent="Admission Edit करा";$("saveStudentBtn").textContent="बदल Save करा";$("studentName").value=s.full_name||"";$("studentPhone").value=s.phone||"";$("studentAddress").value=s.address||"";$("courseType").value=s.course_type||"2_wheeler";$("duration").value=String(s.duration_days||((s.duration_months||1)*30));$("totalFee").value=s.total_fee??0;$("discountAmount").value=s.discount_amount??0;const payments=await client.from("payments").select("amount").eq("student_id",s.id);if(payments.error)throw payments.error;const paid=(payments.data||[]).reduce((n,p)=>n+Number(p.amount||0),0);$("paidAmount").value=paid;$("paidAmount").readOnly=true;updateAdmissionFeePreview();$("admissionDate").value=s.admission_date||"";$("trainerSelect").value=s.assigned_trainer_user_id||"";$("studentNotes").value=s.notes||"";updateAdmissionFeePreview();$("studentFormWrap").style.display="block";$("studentName").focus();}catch(err){alert("Admission माहिती उघडता आली नाही: "+err.message);}});
@@ -840,7 +843,62 @@ $("studentForm").addEventListener("submit",async e=>{
  finally{btn.disabled=false;}
 });
 
-const moduleIds=["studentsModule","paymentsModule","financeModule","trainingModule","attendanceModule","licenceModule","servicesModule","trainersModule","reportsModule"];
+
+const drivingSkills={
+ "2_wheeler":[["vehicle_intro","वाहनाची ओळख"],["controls","ब्रेक, एक्सिलरेटर व कंट्रोल"],["start_stop","इंजिन सुरू व बंद करणे"],["balance","बॅलन्स ठेवणे"],["straight","सरळ चालवणे"],["turns","वळणे व U-turn"],["braking","योग्य ब्रेकिंग"],["traffic","रस्त्यावरील ट्रॅफिक"],["parking","पार्किंग"]],
+ "4_wheeler":[["vehicle_intro","वाहनाची ओळख व कंट्रोल"],["mirrors","मिरर सेट करणे"],["start_stop","इंजिन सुरू व बंद करणे"],["clutch_gear","क्लच व गिअर नियंत्रण"],["straight","सरळ चालवणे"],["turns","वळणे व लेन नियंत्रण"],["reverse","रिव्हर्स"],["parking","पार्किंग"],["traffic","ट्रॅफिकमध्ये ड्रायव्हिंग"],["slope","चढावर वाहन नियंत्रण"]]
+};
+function progressVehicle(course){return String(course||"").startsWith("4_")?"4_wheeler":"2_wheeler";}
+function progressPercent(rows,course){
+ const skills=drivingSkills[progressVehicle(course)]||drivingSkills["2_wheeler"];
+ if(!skills.length)return 0;
+ const byKey={};(rows||[]).forEach(r=>byKey[r.skill_key]=Number(r.progress_percent||0));
+ return Math.round(skills.reduce((n,x)=>n+(byKey[x[0]]||0),0)/skills.length);
+}
+let studentsForProgress=[];
+async function loadSkillProgress(){
+ const host=$("progressStudents"),summary=$("progressSummary");
+ host.innerHTML='<div class="empty">Progress लोड होत आहे...</div>';summary.innerHTML="";
+ let students=[];
+ if(currentRole==="student"){
+  if(!currentStudentId){host.innerHTML='<div class="empty">तुमचे Student Account अजून Admission शी जोडलेले नाही. Owner कडून Student Profile Link करून घ्या.</div>';return;}
+  const {data,error}=await client.from("students").select("id,full_name,course_type,assigned_trainer_user_id").eq("id",currentStudentId).maybeSingle();
+  if(error)throw error;if(data)students=[data];
+ }else{
+  let q=client.from("students").select("id,full_name,phone,course_type,assigned_trainer_user_id").order("full_name");
+  if(currentRole==="trainer")q=q.eq("assigned_trainer_user_id",currentUserId);
+  const {data,error}=await q;if(error)throw error;students=data||[];
+ }
+ studentsForProgress=students;
+ if(!students.length){host.innerHTML='<div class="empty">सध्या Progress दाखवण्यासाठी विद्यार्थी उपलब्ध नाहीत.</div>';return;}
+ const ids=students.map(x=>x.id);
+ const {data:allRows,error:pErr}=await client.from("student_skill_progress").select("id,student_id,skill_key,vehicle_type,progress_percent,trainer_note,updated_at").in("student_id",ids);
+ if(pErr)throw pErr;
+ const rows=allRows||[],grouped={};rows.forEach(r=>(grouped[r.student_id]??=[]).push(r));
+ const avgs=students.map(st=>progressPercent(grouped[st.id],st.course_type));
+ const overall=Math.round(avgs.reduce((a,b)=>a+b,0)/Math.max(1,avgs.length));
+ summary.innerHTML='<div class="tiles"><div class="tile"><strong>'+students.length+'</strong><small>एकूण विद्यार्थी</small></div><div class="tile"><strong>'+overall+'%</strong><small>सरासरी Driving Progress</small></div></div>';
+ host.innerHTML=students.map(st=>{
+  const vehicle=progressVehicle(st.course_type),skills=drivingSkills[vehicle],byKey={};(grouped[st.id]||[]).forEach(r=>byKey[r.skill_key]=r);
+  const avg=progressPercent(grouped[st.id],st.course_type),canEdit=currentRole==="owner"||currentRole==="trainer";
+  const bars=skills.map(([key,label])=>{const r=byKey[key],pct=Number(r?.progress_percent||0);return '<div class="student-item" style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px"><strong style="font-size:14px">'+escapeHTML(label)+'</strong><b>'+pct+'%</b></div><div style="height:9px;background:#e8eee9;border-radius:20px;overflow:hidden;margin:8px 0"><div style="height:100%;width:'+pct+'%;background:#23865b;border-radius:20px"></div></div>'+(canEdit?'<label>Progress (%)</label><input class="skill-progress-input" type="number" min="0" max="100" step="5" data-student="'+st.id+'" data-skill="'+key+'" value="'+pct+'"><label>Trainer Note</label><input class="skill-note-input" type="text" maxlength="180" data-student="'+st.id+'" data-skill="'+key+'" value="'+escapeHTML(r?.trainer_note||"")+'" placeholder="उदा. अजून सराव आवश्यक">':'<div class="student-meta">'+(r?.trainer_note?escapeHTML(r.trainer_note):"Trainer note नाही")+'</div>')+'</div>';}).join("");
+  return '<section class="card" style="padding:14px;margin-top:12px;box-shadow:none"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><strong>'+escapeHTML(st.full_name)+'</strong><div class="student-meta">'+(vehicle==="2_wheeler"?"2 Wheeler":"4 Wheeler")+' · '+skills.length+' Skills</div></div><strong style="font-size:23px;color:#176b4b">'+avg+'%</strong></div><div style="height:12px;background:#e8eee9;border-radius:20px;overflow:hidden;margin:12px 0"><div style="height:100%;width:'+avg+'%;background:#23865b;border-radius:20px"></div></div>'+bars+(canEdit?'<button type="button" class="save-skill-progress" data-student="'+st.id+'">Progress Save करा</button>':'')+'</section>';
+ }).join("");
+}
+$("progressStudents").addEventListener("click",async e=>{
+ const btn=e.target.closest(".save-skill-progress");if(!btn)return;
+ const sid=btn.dataset.student,inputs=[...$("progressStudents").querySelectorAll('.skill-progress-input[data-student="'+sid+'"]')],notes=[...$("progressStudents").querySelectorAll('.skill-note-input[data-student="'+sid+'"]')];
+ try{
+  btn.disabled=true;
+  const noteByKey={};notes.forEach(x=>noteByKey[x.dataset.skill]=x.value.trim());
+  const rows=inputs.map(x=>{const v=Number(x.value);if(!Number.isFinite(v)||v<0||v>100)throw new Error("Progress 0 ते 100 दरम्यान असावा.");const student=studentsForProgress.find(z=>z.id===sid);return {student_id:sid,skill_key:x.dataset.skill,vehicle_type:progressVehicle(student?.course_type),progress_percent:Math.round(v),trainer_note:noteByKey[x.dataset.skill]||null,updated_by:currentUserId,updated_at:new Date().toISOString()};});
+  const {error}=await client.from("student_skill_progress").upsert(rows,{onConflict:"student_id,skill_key"});if(error)throw error;
+  await loadSkillProgress();alert("Driving Skill Progress Save झाला.");
+ }catch(err){alert("Progress Save झाला नाही: "+err.message);}
+ finally{btn.disabled=false;}
+});
+
+const moduleIds=["studentsModule","paymentsModule","financeModule","trainingModule","attendanceModule","licenceModule","servicesModule","trainersModule","reportsModule","progressModule"];
 function hideModules(){moduleIds.forEach(id=>{const el=$(id);if(el){el.style.display="none";el.classList.remove("slide-screen");const back=el.querySelector(".module-back-btn");if(back)back.remove();}});document.body.classList.remove("module-open");}
 function openModuleAsSlide(){
  const opened=moduleIds.map(id=>$(id)).find(el=>el&&getComputedStyle(el).display!=="none");

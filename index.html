@@ -455,9 +455,8 @@ $("createStudentAccountBtn").addEventListener("click",async()=>{
   const response=await fetch(SUPABASE_URL+"/functions/v1/manage-student-login",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({action:"register",student_code:code,password})});
   const result=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(result.error||"Account तयार झाले नाही.");
-  message("Password तयार झाला. आता Login करा.","ok");
-  $("password").value=password;
-  $("authForm").requestSubmit();
+  $("password").value="";
+  message("Password तयार झाला. आता Password टाकून स्वतंत्रपणे Login बटण दाबा.","ok");
  }catch(err){message(err.message,"error");}
  finally{btn.disabled=false;}
 });

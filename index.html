@@ -222,8 +222,9 @@ body.module-open{overflow:hidden}
 <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required minlength="8" placeholder="तुमचा Password">
 <button id="submitBtn" type="submit">Login</button>
 </form>
+<div style="margin-top:12px"><button type="button" class="secondary" id="createStudentAccountBtn">पहिल्यांदा Student? Create Password</button></div>
 <div id="message" role="status"></div>
-<p class="hint">Staff ID किंवा Admission नंतर मिळालेला Student ID वापरा. Student Password Owner कडून मिळेल. Password कोणाशीही शेअर करू नका.</p>
+<p class="hint">Staff ID किंवा Student ID वापरा. पहिल्या वेळी Student स्वतः Password तयार करू शकतो. Student ID ज्याच्याकडे असेल तो account claim करू शकतो.</p>
 </section>
 <section class="card" id="app">
 <div class="welcome" id="welcome"></div><div class="role" id="role"></div>
@@ -440,6 +441,26 @@ function loginEmailFromId(value){
  if(id.includes("@")&&id.includes(".")&&!id.includes(" "))return id;
  throw new Error("योग्य Staff Login ID किंवा Student Email टाका.");
 }
+$("createStudentAccountBtn").addEventListener("click",async()=>{
+ const code=$("loginId").value.trim().toUpperCase();
+ if(!/^DSC[0-9]{3,}$/.test(code)){message("आधी Student ID टाका. उदा. DSC008","error");return;}
+ const password=prompt("तुमचा नवीन Password तयार करा (किमान 8 अक्षरे).");
+ if(password===null)return;
+ if(password.length<8){message("Password किमान 8 अक्षरांचा असावा.","error");return;}
+ const confirmPassword=prompt("तोच Password पुन्हा टाका.");
+ if(confirmPassword===null)return;
+ if(password!==confirmPassword){message("दोन्ही Password जुळत नाहीत.","error");return;}
+ const btn=$("createStudentAccountBtn");btn.disabled=true;
+ try{
+  const response=await fetch(SUPABASE_URL+"/functions/v1/manage-student-login",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({action:"register",student_code:code,password})});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.error||"Account तयार झाले नाही.");
+  message("Password तयार झाला. आता Login करा.","ok");
+  $("password").value=password;
+  $("authForm").requestSubmit();
+ }catch(err){message(err.message,"error");}
+ finally{btn.disabled=false;}
+});
 $("authForm").addEventListener("submit",async e=>{
  e.preventDefault();const btn=$("submitBtn");btn.disabled=true;
  try{
@@ -846,11 +867,7 @@ $("studentForm").addEventListener("submit",async e=>{
    if(error)throw error;
    savedId=data.id;
    if(paid>0){const {error:payError}=await client.from("payments").insert({student_id:savedId,amount:paid,income_type:"course_fee",payment_method:"cash",payment_date:$("admissionDate").value,note:"Admission वेळी भरलेली रक्कम"});if(payError)throw new Error("Student Admission save झाले; पण पहिली Payment नोंद झाली नाही. Owner कडून Payments मध्ये तपासा. "+payError.message);}
-   const {data:sessionData}=await client.auth.getSession();
-   const loginResponse=await fetch(SUPABASE_URL+"/functions/v1/manage-student-login",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+sessionData.session.access_token,"apikey":SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({action:"create",student_id:savedId})});
-   const loginResult=await loginResponse.json().catch(()=>({}));
-   if(!loginResponse.ok)throw new Error("Admission Save झाली आणि Student ID "+data.student_code+" आहे; पण Login Account तयार झाले नाही. Function deploy/secret setup तपासा. "+(loginResult.error||""));
-   alert("Admission Save झाली. Student ID: "+data.student_code+"\nTemporary Password: "+loginResult.temporary_password+"\nहा Password विद्यार्थ्याला सुरक्षितपणे द्या. पहिल्या Login नंतर बदलण्यास सांगा.");
+   alert("Admission Save झाली. Student ID: "+data.student_code+"\nविद्यार्थी या ID ने पहिल्यांदा स्वतःचा Password तयार करू शकतो.");
   }
   editingStudentId=null;$("studentForm").reset();$("paidAmount").readOnly=false;$("studentFormWrap").style.display="none";await loadStudents();alert("Student माहिती यशस्वीरीत्या Save झाली.");
  }catch(err){alert("Save करता आले नाही: "+err.message);}

@@ -415,6 +415,16 @@ body.module-open{overflow:hidden}
 </div>
 
 <div class="module" id="progressModule"><div class="module-head"><h3 id="progressHeading">DRIVING SKILL PROGRESS</h3></div><div id="progressSummary"></div><div id="progressStudents"></div></div>
+<div class="module" id="backupModule">
+ <div class="module-head"><h3>DATA BACKUP</h3></div>
+ <div class="card" style="padding:16px;box-shadow:none">
+  <p class="hint" style="margin-top:0">विद्यार्थी, फी, पेमेंट, Training, Attendance, Progress आणि इतर व्यवस्थापन नोंदींचा JSON Backup तुमच्या डिव्हाइसवर Download करा.</p>
+  <div id="backupStatus" class="student-item"><strong>शेवटचा Backup</strong><div class="student-meta" id="backupLastDate">या डिव्हाइसवर अजून Backup घेतलेला नाही.</div></div>
+  <button type="button" id="downloadBackupBtn">Download Full Backup</button>
+  <p class="hint">टीप: हा Backup फाईल तुमच्या डिव्हाइसवर सेव्ह होईल. Password किंवा Supabase Secret Keys यात समाविष्ट नाहीत. Backup फाईल सुरक्षित ठेवा.</p>
+  <div id="backupMessage" class="hint" role="status"></div>
+ </div>
+</div>
 <div class="module" id="studentInfoModule">
  <div class="module-head"><h3 id="studentInfoHeading">Student Information</h3><button type="button" class="secondary" id="refreshStudentInfoBtn">Refresh</button></div>
  <div id="studentInfoContent"><div class="empty">माहिती लोड होत आहे...</div></div>
@@ -486,6 +496,7 @@ function dashboardIcon(title){
  "RTO / Other Services":'<path d="M4 7h16v13H4z"/><path d="M8 7V5a4 4 0 0 1 8 0v2M8 13h8"/>',
  "Trainers":'<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M17 8h4m-2-2v4"/>',
  "Reports":'<path d="M4 20V10m6 10V4m6 16v-7m5 7H2"/>',
+ "Backup":'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/>',
  "My Students":'<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M17 8h4"/>',
  "Today’s Classes":'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 2v4m8-4v4M3 9h18"/>',
  "Training Progress":'<path d="M4 19V5m0 14h17"/><path d="m7 15 4-4 3 2 5-6"/>',
@@ -506,7 +517,7 @@ async function showApp(user){
  currentUserId=user.id;
  currentStudentId=profile?.student_id||null;
  $("role").textContent=role==="owner"?"OWNER":role==="trainer"?"TRAINER":"STUDENT";
- const ownerTiles=[["Students","सर्व विद्यार्थ्यांची नोंद"],["Admissions","नवीन प्रवेश व्यवस्थापन"],["Fees & Payments","फी आणि पेमेंट नोंदी"],["Income & Expenses","उत्पन्न आणि खर्च"],["Training","सर्व Training वेळापत्रक"],["Attendance","विद्यार्थ्यांची उपस्थिती"],["Licence / RTO","Admission विद्यार्थ्यांचे Licence Tracking"],["RTO / Other Services","Admission शिवाय Renewal व इतर कामे"],["Trainers","Trainer व्यवस्थापन"],["Reports","मासिक अहवाल"],["Student Progress","विद्यार्थ्यांची कौशल्य प्रगती"]];
+ const ownerTiles=[["Backup","डेटाचा सुरक्षित Backup Download करा"],["Students","सर्व विद्यार्थ्यांची नोंद"],["Admissions","नवीन प्रवेश व्यवस्थापन"],["Fees & Payments","फी आणि पेमेंट नोंदी"],["Income & Expenses","उत्पन्न आणि खर्च"],["Training","सर्व Training वेळापत्रक"],["Attendance","विद्यार्थ्यांची उपस्थिती"],["Licence / RTO","Admission विद्यार्थ्यांचे Licence Tracking"],["RTO / Other Services","Admission शिवाय Renewal व इतर कामे"],["Trainers","Trainer व्यवस्थापन"],["Reports","मासिक अहवाल"],["Student Progress","विद्यार्थ्यांची कौशल्य प्रगती"]];
  const trainerTiles=[["My Students","फक्त मला नेमलेले विद्यार्थी"],["Today’s Classes","आजचे Training Classes"],["Attendance","उपस्थिती नोंदवा"],["Training Progress","प्रगती आणि नोंदी"]];
  const studentTiles=[["My Course","कोर्सची माहिती"],["My Training","Training वेळापत्रक"],["Fees","फीची माहिती"],["My Progress","तुमची Driving Skill प्रगती"]];
  const tiles=role==="owner"?ownerTiles:role==="trainer"?trainerTiles:studentTiles;
@@ -868,8 +879,51 @@ async function loadStudents(){
  if(!students?.length){list.innerHTML='<div class="empty">अजून Student Admission नाही. “नवीन Admission” वर क्लिक करा.</div>';return;}
  list.innerHTML=students.map(s=>{const paid=paidByStudent[s.id]||0,balance=Math.max(0,feeAfterDiscount(s)-paid);return '<div class="student-item"><strong>'+escapeHTML(s.full_name)+'</strong><div class="student-meta"><b style="color:#176b4b">Student ID: '+escapeHTML(s.student_code||"अजून तयार नाही")+'</b><br>'+escapeHTML(courseLabel(s.course_type))+' · '+escapeHTML(s.duration_days? (s.duration_days===15?'15 दिवस':s.duration_days===30?'1 महिना':s.duration_days===60?'2 महिने':s.duration_days===90?'3 महिने':s.duration_days===180?'6 महिने':s.duration_days===360?'12 महिने':s.duration_days+' दिवस') : (s.duration_months+' महिने'))+' · Admission: '+escapeHTML(s.admission_date||"-")+'<br>मोबाईल: '+escapeHTML(s.phone||"-")+'<br>Trainer: '+escapeHTML(names[s.assigned_trainer_user_id]||"Assign नाही")+'<br>Total Fee: ₹'+Number(s.total_fee).toLocaleString("en-IN")+' · Discount: ₹'+Number(s.discount_amount||0).toLocaleString("en-IN")+' · Paid: ₹'+paid.toLocaleString("en-IN")+' · Balance: ₹'+balance.toLocaleString("en-IN")+'</div><div class="student-actions"><button type="button" class="secondary edit-student-btn" data-edit-id="'+s.id+'">Edit</button></div></div>';}).join("");
 }
+
+function refreshBackupDate(){
+ const last=localStorage.getItem("dipali_last_backup_at");
+ $("backupLastDate").textContent=last?"या डिव्हाइसवर शेवटचा Backup: "+new Date(last).toLocaleString("en-IN"):"या डिव्हाइसवर अजून Backup घेतलेला नाही.";
+}
+async function fetchAllBackupRows(table){
+ const batch=1000,all=[];
+ for(let from=0;from<100000;from+=batch){
+  const {data,error}=await client.from(table).select("*").range(from,from+batch-1);
+  if(error)throw new Error(table+" टेबलचा Backup घेता आला नाही: "+error.message);
+  const rows=data||[];all.push(...rows);
+  if(rows.length<batch)return all;
+ }
+ throw new Error(table+" टेबलमध्ये 100000 पेक्षा जास्त नोंदी आहेत. Support आवश्यक आहे.");
+}
+$("downloadBackupBtn").addEventListener("click",async()=>{
+ if(currentRole!=="owner"){alert("Backup फक्त Owner घेऊ शकतो.");return;}
+ const btn=$("downloadBackupBtn"),msg=$("backupMessage");
+ const tables=["students","profiles","payments","training_sessions","attendance","student_skill_progress","expenses","licence_applications","other_services","other_service_payments","notifications"];
+ btn.disabled=true;btn.textContent="Backup तयार होत आहे...";
+ msg.textContent="डेटा गोळा होत आहे. कृपया पेज बंद करू नका...";
+ try{
+  const backup={app:"Dipali Scooty Classes",backup_version:1,created_at:new Date().toISOString(),note:"Auth passwords and secret keys are not included.",tables:{}};
+  for(const table of tables){
+   msg.textContent=table+" टेबलचा Backup घेत आहे...";
+   backup.tables[table]=await fetchAllBackupRows(table);
+  }
+  const json=JSON.stringify(backup,null,2);
+  const blob=new Blob([json],{type:"application/json;charset=utf-8"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  const stamp=new Date().toISOString().replace(/[:.]/g,"-");
+  a.href=url;a.download="Dipali-Scooty-Classes-Backup-"+stamp+".json";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  localStorage.setItem("dipali_last_backup_at",backup.created_at);
+  refreshBackupDate();
+  const total=Object.values(backup.tables).reduce((n,rows)=>n+rows.length,0);
+  msg.textContent="Backup तयार झाला. "+total+" नोंदी फाईलमध्ये समाविष्ट आहेत. Download फाईल तपासा.";
+ }catch(err){
+  msg.textContent="Backup पूर्ण झाला नाही: "+err.message+" · पुन्हा प्रयत्न करा.";
+ }finally{btn.disabled=false;btn.textContent="Download Full Backup";}
+});
+
 function scrollOpenedModuleToTop(){openModuleAsSlide();}
-$("dashboardTiles").addEventListener("click",async e=>{const tile=e.target.closest(".tile");if(!tile)return;const title=tile.querySelector(".tile-title")?.textContent?.trim();hideModules();try{if(title==="Students"||title==="Admissions"){await openStudentsModule();}else if(title==="Fees & Payments"){await openPaymentsModule();}else if(title==="Income & Expenses"){await openFinanceModule();}else if(title==="Training"||title==="My Students"||title==="Today’s Classes"){if(currentRole==="trainer"){$("trainingForm").style.display="none";}else $("trainingForm").style.display="block";$("trainingModule").style.display="block";await loadTraining();}else if(title==="Attendance"){ $("attendanceModule").style.display="block";await loadAttendance();}else if(title==="Licence / RTO"){if(currentRole!=="owner")return;$("licenceModule").style.display="block";await loadLicence();}else if(title==="RTO / Other Services"){if(currentRole!=="owner")return;$("servicesModule").style.display="block";await loadOtherServices();}else if(title==="Trainers"){if(currentRole!=="owner")return;$("trainersModule").style.display="block";await loadTrainersModule();}else if(title==="Reports"){if(currentRole!=="owner")return;$("reportsModule").style.display="block";await loadGeneralReports();}else if(title==="My Course"||title==="My Training"||title==="Fees"){window._studentInfoKind=title==="My Course"?"course":title==="My Training"?"training":"fees";$("studentInfoModule").style.display="block";await loadStudentInfo(window._studentInfoKind);}else if(title==="Student Progress"||title==="Training Progress"||title==="My Progress"){ $("progressModule").style.display="block";await loadSkillProgress();}scrollOpenedModuleToTop();}catch(err){alert("विभाग उघडता आला नाही: "+err.message);}});
+$("dashboardTiles").addEventListener("click",async e=>{const tile=e.target.closest(".tile");if(!tile)return;const title=tile.querySelector(".tile-title")?.textContent?.trim();hideModules();try{if(title==="Backup"){if(currentRole!=="owner")return;$("backupModule").style.display="block";refreshBackupDate();}else if(title==="Students"||title==="Admissions"){await openStudentsModule();}else if(title==="Fees & Payments"){await openPaymentsModule();}else if(title==="Income & Expenses"){await openFinanceModule();}else if(title==="Training"||title==="My Students"||title==="Today’s Classes"){if(currentRole==="trainer"){$("trainingForm").style.display="none";}else $("trainingForm").style.display="block";$("trainingModule").style.display="block";await loadTraining();}else if(title==="Attendance"){ $("attendanceModule").style.display="block";await loadAttendance();}else if(title==="Licence / RTO"){if(currentRole!=="owner")return;$("licenceModule").style.display="block";await loadLicence();}else if(title==="RTO / Other Services"){if(currentRole!=="owner")return;$("servicesModule").style.display="block";await loadOtherServices();}else if(title==="Trainers"){if(currentRole!=="owner")return;$("trainersModule").style.display="block";await loadTrainersModule();}else if(title==="Reports"){if(currentRole!=="owner")return;$("reportsModule").style.display="block";await loadGeneralReports();}else if(title==="My Course"||title==="My Training"||title==="Fees"){window._studentInfoKind=title==="My Course"?"course":title==="My Training"?"training":"fees";$("studentInfoModule").style.display="block";await loadStudentInfo(window._studentInfoKind);}else if(title==="Student Progress"||title==="Training Progress"||title==="My Progress"){ $("progressModule").style.display="block";await loadSkillProgress();}scrollOpenedModuleToTop();}catch(err){alert("विभाग उघडता आला नाही: "+err.message);}});
 $("addStudentBtn").addEventListener("click",async()=>{try{editingStudentId=null;await loadTrainers();$("studentForm").reset();$("studentFormTitle").textContent="नवीन Admission";$("saveStudentBtn").textContent="Admission Save करा";$("paidAmount").readOnly=false;$("paidAmount").value="0";$("discountAmount").value="0";updateAdmissionFeePreview();$("studentFormWrap").style.display="block";$("admissionDate").value=new Date().toISOString().slice(0,10);$("studentName").focus();}catch(err){alert("Trainer यादी मिळाली नाही: "+err.message);}});
 $("cancelStudentBtn").addEventListener("click",()=>{editingStudentId=null;$("studentFormWrap").style.display="none";$("studentForm").reset();$("paidAmount").readOnly=false;});
 $("studentsList").addEventListener("click",async e=>{const btn=e.target.closest(".edit-student-btn");if(!btn)return;const s=studentCache.find(x=>x.id===btn.dataset.editId);if(!s)return;try{await loadTrainers();editingStudentId=s.id;$("studentFormTitle").textContent="Admission Edit करा";$("saveStudentBtn").textContent="बदल Save करा";$("studentName").value=s.full_name||"";$("studentPhone").value=s.phone||"";$("studentAddress").value=s.address||"";$("courseType").value=s.course_type||"2_wheeler";$("duration").value=String(s.duration_days||((s.duration_months||1)*30));$("totalFee").value=s.total_fee??0;$("discountAmount").value=s.discount_amount??0;const payments=await client.from("payments").select("amount").eq("student_id",s.id);if(payments.error)throw payments.error;const paid=(payments.data||[]).reduce((n,p)=>n+Number(p.amount||0),0);$("paidAmount").value=paid;$("paidAmount").readOnly=true;updateAdmissionFeePreview();$("admissionDate").value=s.admission_date||"";$("trainerSelect").value=s.assigned_trainer_user_id||"";$("studentNotes").value=s.notes||"";updateAdmissionFeePreview();$("studentFormWrap").style.display="block";$("studentName").focus();}catch(err){alert("Admission माहिती उघडता आली नाही: "+err.message);}});
@@ -1017,7 +1071,7 @@ $("progressStudents").addEventListener("click",async e=>{
  }
 });
 
-const moduleIds=["studentsModule","paymentsModule","financeModule","trainingModule","attendanceModule","licenceModule","servicesModule","trainersModule","reportsModule","progressModule","studentInfoModule"];
+const moduleIds=["backupModule","studentsModule","paymentsModule","financeModule","trainingModule","attendanceModule","licenceModule","servicesModule","trainersModule","reportsModule","progressModule","studentInfoModule"];
 function hideModules(){moduleIds.forEach(id=>{const el=$(id);if(el){el.style.display="none";el.classList.remove("slide-screen");const back=el.querySelector(".module-back-btn");if(back)back.remove();}});document.body.classList.remove("module-open");}
 function openModuleAsSlide(){
  const opened=moduleIds.map(id=>$(id)).find(el=>el&&getComputedStyle(el).display!=="none");

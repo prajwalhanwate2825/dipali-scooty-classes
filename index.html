@@ -465,7 +465,7 @@ $("authForm").addEventListener("submit",async e=>{
  try{
   const email=loginEmailFromId($("loginId").value),password=$("password").value;
   const {data,error}=await client.auth.signInWithPassword({email,password});
-  if(error){const m=(error.message||"").toLowerCase();if(m.includes("invalid login credentials"))throw new Error("Login माहिती जुळत नाही. Email/Login ID आणि Password तपासा. Student खाते Supabase Authentication मध्ये तयार आहे का तेही तपासा.");if(m.includes("email not confirmed"))throw new Error("या Email ची पुष्टी झालेली नाही. Supabase Authentication मध्ये Email Confirm करा.");throw new Error("Login अयशस्वी: "+(error.message||"पुन्हा प्रयत्न करा."));}
+  if(error){const m=(error.message||"").toLowerCase();if(m.includes("invalid login credentials")){const enteredId=$("loginId").value.trim();if(/^DSC[0-9]{3,}$/i.test(enteredId))throw new Error("हा Student ID ओळखला गेला, पण Login झाले नाही. पहिल्यांदा प्रवेश असेल तर वरचा Create Student Password वापरून आधी Password तयार करा. Password आधीच तयार केला असेल तर तोच योग्य Password टाका.");throw new Error("Staff Login ID किंवा Password जुळत नाही. ID बरोबर आहे का आणि योग्य Password वापरत आहात का तपासा.");}if(m.includes("email not confirmed"))throw new Error("या Email ची पुष्टी झालेली नाही. Supabase Authentication मध्ये Email Confirm करा.");throw new Error("Login अयशस्वी: "+(error.message||"पुन्हा प्रयत्न करा."));}
   await showApp(data.user);
  }catch(err){message(err.message||"Login करता आला नाही. पुन्हा प्रयत्न करा.","error");}
  finally{btn.disabled=false;}

@@ -980,7 +980,7 @@ function renderProgressDirectory(){
   const matching=studentsForProgress.filter(st=>(!filter||st.assigned_trainer_user_id===filter)&&(!q||st.full_name.toLowerCase().includes(q)));
   if(progressSelectedStudent){
    const st=studentsForProgress.find(x=>x.id===progressSelectedStudent);
-   if(st){summary.innerHTML='<div class="progress-toolbar"><button type="button" class="secondary" data-progress-back>← विद्यार्थ्यांकडे परत</button><span class="progress-kicker">OWNER · VIEW ONLY</span></div>';host.innerHTML=progressCardMarkup(st,grouped[st.id]||[],false);return;}
+   if(st){const editable=progressEditMode;summary.innerHTML='<div class="progress-toolbar"><button type="button" class="secondary" data-progress-back>← विद्यार्थ्यांकडे परत</button><span class="progress-kicker">OWNER · ALL STUDENTS</span></div>';host.innerHTML=progressCardMarkup(st,grouped[st.id]||[],editable)+(progressEditMode?"":'<button type="button" class="progress-edit-button" data-progress-edit>Edit Progress</button>');return;}
    progressSelectedStudent=null;
   }
   if(filter){
@@ -1006,7 +1006,7 @@ function renderProgressDirectory(){
   if(q)list=list.filter(st=>st.full_name.toLowerCase().includes(q));
   if(progressSelectedStudent){
    const st=list.find(x=>x.id===progressSelectedStudent)||studentsForProgress.find(x=>x.id===progressSelectedStudent);
-   if(st){const editable=currentRole==="trainer"&&progressEditMode;summary.innerHTML='<div class="progress-toolbar"><button type="button" class="secondary" data-progress-back>← विद्यार्थ्यांची यादी</button><span class="progress-kicker">'+(currentRole==="trainer"?"TRAINER VIEW":"STUDENT VIEW")+'</span></div>';host.innerHTML=progressCardMarkup(st,grouped[st.id]||[],editable)+(currentRole==="trainer"&&!progressEditMode?'<button type="button" class="progress-edit-button" data-progress-edit>Edit Progress</button>':'');return;}
+   if(st){const editable=(currentRole==="owner"||currentRole==="trainer")&&progressEditMode;summary.innerHTML='<div class="progress-toolbar"><button type="button" class="secondary" data-progress-back>← विद्यार्थ्यांची यादी</button><span class="progress-kicker">'+(currentRole==="trainer"?"TRAINER VIEW":"STUDENT VIEW")+'</span></div>';host.innerHTML=progressCardMarkup(st,grouped[st.id]||[],editable)+((currentRole==="owner"||currentRole==="trainer")&&!progressEditMode?'<button type="button" class="progress-edit-button" data-progress-edit>Edit Progress</button>':'');return;}
    progressSelectedStudent=null;
   }
   summary.innerHTML='<div class="progress-intro"><div><span class="progress-kicker">'+(currentRole==="trainer"?"TRAINER WORKSPACE":"MY LEARNING")+'</span><h2>'+(currentRole==="trainer"?"My Students":"My Driving Progress")+'</h2><p>'+(currentRole==="trainer"?"विद्यार्थी निवडा आणि त्याची Progress अपडेट करा.":"तुमची कौशल्य प्रगती येथे पहा.")+'</p></div><div class="progress-total"><strong>'+studentsForProgress.length+'</strong><span>Students</span></div></div>'+(currentRole==="trainer"?'<input id="progressSearch" class="progress-search" type="search" placeholder="विद्यार्थ्याचे नाव शोधा...">':'');
@@ -1062,9 +1062,9 @@ $("progressStudents").addEventListener("click",e=>{
 $("progressStudents").addEventListener("click",async e=>{
  const open=e.target.closest("[data-open-student]"),edit=e.target.closest("[data-progress-edit]"),cancel=e.target.closest("[data-progress-cancel]"),save=e.target.closest("[data-progress-save]");
  if(open){progressSelectedStudent=open.dataset.openStudent;progressEditMode=false;renderProgressDirectory();return;}
- if(edit&&currentRole==="trainer"){progressEditMode=true;renderProgressDirectory();return;}
+ if(edit&&(currentRole==="owner"||currentRole==="trainer")){progressEditMode=true;renderProgressDirectory();return;}
  if(cancel){progressEditMode=false;renderProgressDirectory();return;}
- if(save&&currentRole==="trainer"){
+ if(save&&(currentRole==="owner"||currentRole==="trainer")){
   const sid=progressSelectedStudent,inputs=[...$("progressStudents").querySelectorAll(".skill-progress-input")],notes=[...$("progressStudents").querySelectorAll(".skill-note-input")],noteByKey={};notes.forEach(x=>noteByKey[x.dataset.skill]=x.value.trim());
   try{save.disabled=true;const student=studentsForProgress.find(x=>x.id===sid);const rows=inputs.map(x=>{const v=Number(x.value);if(!Number.isFinite(v)||v<0||v>100)throw new Error("Progress 0 ते 100 दरम्यान असावा.");return {student_id:sid,skill_key:x.dataset.skill,vehicle_type:progressVehicle(student?.course_type),progress_percent:Math.round(v),trainer_note:noteByKey[x.dataset.skill]||null,updated_by:currentUserId,updated_at:new Date().toISOString()};});const {error}=await client.from("student_skill_progress").upsert(rows,{onConflict:"student_id,skill_key"});if(error)throw error;progressEditMode=false;await loadSkillProgress();progressSelectedStudent=sid;renderProgressDirectory();alert("Driving Skill Progress Save झाला.");}
   catch(err){alert("Progress Save झाला नाही: "+err.message);}finally{save.disabled=false;}

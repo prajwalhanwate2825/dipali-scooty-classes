@@ -27,7 +27,8 @@ Deno.serve(async (req) => {
       if (password.length < 8) return json({ error: "Password किमान 8 अक्षरांचा असावा." }, 400);
       const { data: student, error: studentError } = await admin.from("students")
         .select("id,student_code,full_name").eq("student_code", code).maybeSingle();
-      if (studentError || !student) return json({ error: "हा Student ID Admission मध्ये सापडला नाही." }, 404);
+      if (studentError) return json({ error: "Student Database तपासताना अडचण: " + studentError.message }, 500);
+      if (!student) return json({ error: "हा Student ID Admission मध्ये सापडला नाही. तपासलेला ID: " + code }, 404);
       const { data: existing } = await admin.from("profiles").select("user_id")
         .eq("student_id", student.id).maybeSingle();
       if (existing?.user_id) return json({ error: "या Student ID चे Account आधीच तयार आहे. Login करा." }, 409);

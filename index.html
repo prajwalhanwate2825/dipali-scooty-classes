@@ -708,6 +708,8 @@ function courseLabel(v){const labels={"2_wheeler":"2 Wheeler","4_wheeler":"4 Whe
 function feeAfterDiscount(s){return Math.max(0,Number(s?.total_fee||0)-Number(s?.discount_amount||0));}
 function money(v){return "₹"+Number(v||0).toLocaleString("en-IN");}
 function durationLabel(s){const d=Number(s.duration_days||0);if(d===5)return "5 Days";if(d===10)return "10 Days";if(d===15)return "15 Days";if(d===20)return "20 Days";if(d===30)return "1 Month";return d?d+" Days":(s.duration_months||"-")+" Months";}
+// Compatibility helper for any older cached/module references.
+function escapeHTMLdurationLabel(s){return escapeHTML(durationLabel(s));}
 function getPaymentStudent(payment){
  const id=String(payment?.student_id||"").toLowerCase();
  return paymentStudents.find(s=>String(s.id||"").toLowerCase()===id)
